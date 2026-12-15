@@ -1,0 +1,438 @@
+                                CAHIER DES CHARGES
+            Plateforme multi-restaurants
+         de commande et de gestion par QR
+                       code
+       Menu numérique • Commande • Paiement préalable • Cuisine • Stocks • Caisse • Gestion
+                                         financière
+
+
+
+                                      Version 1.1 – Décisions de l'équipe intégrées
+                                                   30 novembre 2026
+
+
+
+
+  Spécifications fonctionnelles et cadrage technique d'une plateforme commune pouvant accueillir
+                                 plusieurs restaurants indépendants.
+
+
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                        Page 1
+ 1. Vision et objectifs
+ Créer une plateforme web unique utilisée par plusieurs restaurants. Chaque établissement possède son espace
+ indépendant : menu, tables, employés, stocks, commandes, paiements et rapports. Le client scanne le QR code de
+ sa table et utilise le service depuis le navigateur de son téléphone, sans installation obligatoire.
+  • Simplifier la commande à table et réduire les erreurs de transmission.
+  • Identifier automatiquement le restaurant et la table.
+  • Exiger le paiement confirmé avant toute transmission à la cuisine.
+  • Proposer Mobile Money ou paiement à la caisse.
+  • Envoyer automatiquement les commandes payées sur l'écran cuisine.
+  • Donner au gérant une vision des stocks, ventes et encaissements.
+
+
+ 2. Plateforme multi-restaurants et QR codes
+ Tous les QR codes ouvrent la même application. Chaque QR code porte un identifiant unique et sécurisé associé à
+ un restaurant et à une table. Exemple : le QR de la table 10 ouvre l'application avec la table 10 déjà reconnue ; le
+ QR de la table 11 ouvre la même application mais identifie la table 11.
+  • Création d'un espace par restaurant avec paramètres propres.
+  • Création des zones (salle, terrasse, VIP) et des tables.
+  • Génération, téléchargement et impression d'un QR code par table.
+  • Possibilité de révoquer ou remplacer un QR code.
+  • Identifiant non devinable ; ne pas se fier à un simple numéro de table modifiable dans l'URL.
+  • Isolation stricte : un restaurant ne peut jamais consulter les données d'un autre.
+
+
+ 3. Utilisateurs et rôles
+       Rôle                       Responsabilités
+
+       Client                     Menu, panier, choix du paiement, suivi, demande d'addition et reçu.
+
+       Cuisinier                  Commandes payées, détails des plats, préparation, statut prêt, signalement des ruptures.
+
+       Serveur                    Tables, commandes, alertes de plats prêts et assistance client.
+
+       Caissier                   Demandes de paiement à la caisse, encaissement, confirmation et historique.
+
+       Gérant                     Menu, prix, tables, personnel, stocks, caisse, rapports et paramètres.
+
+       Administrateur             Création des espaces restaurants et administration globale.
+       plateforme
+
+
+
+ 4. Parcours client : menu et commande
+  • Afficher le restaurant et la table identifiée après le scan.
+  • Présenter catégories, photos, descriptions, prix, variantes, suppléments et disponibilités.
+  • Permettre de choisir quantité, accompagnement, options et remarques.
+  • Afficher un panier récapitulatif : sous-total, frais éventuels, taxes et total.
+  • Vérifier une dernière fois les disponibilités avant le paiement.
+  • Créer un numéro unique de commande et conserver les prix appliqués au moment de l'achat.
+  • Autoriser les commandes complémentaires sur une même table avec historique distinct.
+
+
+ 5. Paiement obligatoire avant la cuisine
+ Règle fondamentale : aucune commande ne peut être transmise à la cuisine tant que son paiement n'est pas
+ confirmé. Le choix « payer à la caisse » n'est pas une preuve de paiement.
+
+ 5.1 Paiement Mobile Money
+  • Le client choisit MTN MoMo ou Orange Money, selon les services activés par le restaurant.
+  • L'application affiche le montant, les frais éventuels et le total final avant validation.
+  • Le client effectue le paiement via le parcours sécurisé du prestataire.
+  • Le serveur attend une confirmation fiable par API/webhook ou vérification serveur-à-serveur.
+  • Après confirmation positive, le statut devient « Payé » et la commande est automatiquement envoyée à la cuisine.
+
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                                                       Page 2
+  • En cas d'échec, d'annulation ou d'expiration, la commande reste bloquée hors cuisine ; le client peut réessayer ou
+    choisir la caisse.
+
+ 5.2 Paiement à la caisse – parcours retenu
+  • Le client choisit « Payer à la caisse ».
+  • La commande est enregistrée au statut « En attente de paiement à la caisse » ; elle n'apparaît pas dans la file de
+    préparation cuisine.
+  • Le client voit : « Votre commande est enregistrée. Veuillez vous rendre à la caisse pour effectuer votre paiement. »
+  • Le caissier reçoit une notification avec numéro de commande, table, heure et montant dû.
+  • Le client présente son numéro de commande ou le QR de suivi à la caisse.
+  • Le caissier retrouve la commande, encaisse réellement le montant, puis clique sur « Confirmer le paiement » et
+    indique le moyen d'encaissement.
+  • Le système enregistre le caissier, la date, l'heure et une référence éventuelle ; le paiement passe à « Payé ».
+  • La commande est automatiquement transmise à l'écran cuisine.
+ Sécurité : le caissier ne confirme jamais le paiement simplement parce que le client a choisi ce mode. La
+ confirmation doit être réservée à un employé autorisé et journalisée. Les doubles clics et notifications répétées ne
+ doivent créer ni double paiement ni double commande.
+
+ 5.3 États et transitions
+       État                            Comportement
+
+       Panier à confirmer              Pas d'envoi cuisine.
+
+       Attente Mobile Money            Transaction initiée ; commande bloquée.
+
+       Attente caisse                  Notification caissier ; commande bloquée.
+
+       Échec / expiration              Pas d'envoi cuisine ; nouvel essai possible.
+
+       Payé                            Envoi automatique unique à la cuisine.
+
+       En préparation                  La cuisine a commencé.
+
+       Prête                           Serveur à prévenir.
+
+       Servie / clôturée               Commande remise et dossier terminé.
+
+
+ 5.4 Comptes marchands et frais
+ L'objectif privilégié est que chaque restaurant possède son propre compte marchand MTN MoMo et/ou Orange
+ Money, sous réserve de l'éligibilité, des contrats et des API disponibles. Les paiements doivent être versés au
+ compte marchand du restaurant et rester séparés des recettes des autres établissements.
+  • Configurer les moyens et identifiants marchands par restaurant de façon sécurisée.
+  • Afficher clairement les frais éventuels avant que le client confirme.
+  • Prévoir une configuration indiquant si les frais sont supportés par le restaurant ou le client, uniquement si les
+    règles du prestataire et la réglementation l'autorisent.
+  • Ne jamais ajouter de frais cachés après validation.
+  • Enregistrer référence, montant, statut, frais et montant net reversé lorsque disponible.
+  • Vérifier les API, webhooks, frais, délais de reversement et procédures de remboursement avant de promettre
+    l'intégration.
+
+
+ 6. Écran de cuisine – acceptation automatique
+ La cuisine travaille sur un écran ou une tablette. Elle ne doit pas accepter manuellement la commande initiale : le
+ paiement confirmé déclenche son apparition automatique.
+  • Afficher uniquement les commandes payées.
+  • Afficher table, numéro, heure, plats, quantités, options, suppléments et remarques.
+  • Alerte visuelle et sonore pour toute nouvelle commande.
+  • Le cuisinier met à jour les états : « En préparation », puis « Prête ».
+  • Afficher le temps écoulé, les retards et l'historique.
+  • Filtrer par table, état ou catégorie ; impression papier non obligatoire.
+ Une annulation après paiement doit suivre une procédure réservée au personnel autorisé, avec motif, traçabilité et
+ remboursement éventuel.
+
+
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                                                  Page 3
+ 7. Menu, disponibilité et stocks
+ 7.1 Première version : disponibilité simple
+  • Le gérant ou un employé autorisé marque un plat ou accompagnement « Disponible » / « Indisponible ».
+  • Le menu client se met à jour immédiatement.
+  • Un produit indisponible ne peut être ajouté ni payé.
+  • Recontrôler la disponibilité au paiement pour éviter les commandes simultanées d'un article épuisé.
+  • Conserver l'historique des changements.
+
+ 7.2 Évolution : stock par ingrédients et recettes
+  • Créer ingrédients, unités, quantités et seuils d'alerte.
+  • Associer les recettes aux plats et définir les quantités utilisées.
+  • Déduire les quantités selon les commandes payées.
+  • Gérer entrées, pertes, inventaires et corrections.
+  • Identifier les plats affectés lorsqu'un ingrédient est épuisé.
+ Exemple : si les frites sont épuisées, un employé autorisé les désactive. Le client ne peut plus choisir les frites,
+ mais peut toujours choisir le plantain si celui-ci est disponible.
+
+
+ 8. Espace serveur et gestion des tables
+  • Plan des tables avec états : libre, occupée, paiement en attente, en préparation, prête, addition demandée, à
+    nettoyer.
+  • Liste des commandes et demandes par table.
+  • Notification lorsqu'un plat est prêt ou qu'un client demande de l'aide.
+  • Saisie d'une commande par un serveur pour les clients qui ne scannent pas.
+  • Transfert de table et regroupement d'additions avec autorisation.
+
+
+ 9. Caisse et gestion financière
+  • Liste des paiements caisse en attente avec table, numéro de commande et montant.
+  • Recherche par numéro de commande ou table.
+  • Confirmation d'encaissement réservée aux caissiers autorisés.
+  • Historique Mobile Money et caisse : en attente, confirmé, échoué, remboursé.
+  • Ouverture/clôture de caisse, fonds de départ, entrées et sorties autorisées.
+  • Annulations, remboursements et corrections avec motif et permissions.
+  • Rapports par jour, semaine, mois, table, serveur, moyen de paiement, catégorie et article.
+  • Indicateurs : chiffre d'affaires, encaissé, paiements en attente, remboursements, remises et frais.
+  • Export PDF et CSV/Excel.
+ Les rapports distinguent les ventes enregistrées, les montants réellement encaissés, les paiements en attente et
+ les frais de transaction. Les paiements mobiles doivent être rapprochés des références du prestataire.
+
+
+ 10. Factures et reçus
+  • Afficher les articles, quantités, prix, frais et total payé.
+  • Générer un reçu/facture PDF après confirmation du paiement, conformément aux exigences applicables.
+  • Proposer « Télécharger le reçu » ou « Plus tard » ; le téléchargement reste facultatif.
+  • Permettre au personnel autorisé de retrouver et réimprimer le reçu.
+  • Valider les mentions légales, taxes, numérotation et conservation selon la réglementation du lieu d'exploitation.
+
+
+ 11. Fonctions complémentaires
+  • Réservation de tables et créneaux.
+  • Promotions, menus du jour, coupons et réductions.
+  • Fidélité et récompenses sur consentement.
+  • Évaluations après le repas.
+  • Informations allergènes et ingrédients déclarés par le restaurant.
+  • Interface français/anglais, autres langues ultérieurement.
+  • Notifications pour commandes, paiements, ruptures, plats prêts et demandes clients.
+
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                                                  Page 4
+  • Tableau de bord gérant avec ventes et alertes.
+
+
+ 12. Architecture technique indicative
+       Composant                       Rôle
+
+       Application client web/PWA      Menu, panier, paiement, suivi et reçu.
+
+       Interface personnel web         Cuisine, service, caisse et gérance selon permissions.
+
+       Backend / API                   Règles métier, disponibilité, commandes, paiements, factures, rôles.
+
+       Base de données                 Restaurants, tables, menus, stocks, commandes, paiements, journaux.
+
+       Temps réel                      Actualisation des commandes et alertes sans rechargement manuel.
+
+       Connecteurs paiement            API et notifications sécurisées des prestataires.
+
+       Stockage                        Photos du menu et reçus PDF.
+
+ Technologies à choisir selon les compétences de l'équipe, le budget et l'hébergement. Prévoir une base
+ relationnelle, une API documentée et un mécanisme temps réel. Les clés marchandes ne doivent jamais être
+ exposées dans le navigateur.
+
+
+ 13. Données principales
+  • Restaurant et paramètres ; compte marchand.
+  • Utilisateur, rôle et permission.
+  • Zone, table et jeton QR.
+  • Catégorie, plat, variante, supplément et disponibilité.
+  • Ingrédient, recette, stock et mouvement.
+  • Commande, lignes et historique des statuts.
+  • Paiement, transaction, frais, remboursement et référence prestataire.
+  • Facture/reçu, session et mouvements de caisse.
+  • Notification, journal d'audit, réservation et avis.
+
+
+ 14. Sécurité, fiabilité et confidentialité
+  • HTTPS obligatoire, mots de passe hachés, authentification et permissions par rôle.
+  • Isolation stricte des données entre restaurants.
+  • Vérification des paiements côté serveur ; ne pas se fier à une simple page de retour.
+  • Protection contre les paiements et envois en double.
+  • Journalisation des confirmations caisse, remboursements, changements de prix, stocks et annulations.
+  • Sauvegardes régulières et procédure de restauration testée.
+  • Collecte minimale des données personnelles et règles de conservation définies.
+
+
+ 15. Découpage de développement
+       Étape               Livrables                                                                          Priorité
+
+       MVP 1               Multi-restaurants, rôles, tables/QR, menu, panier, commandes et écran              Indispensable
+                           cuisine.
+
+       MVP 2               Mobile Money, paiement caisse avec notification/validation, blocage cuisine        Indispensable
+                           avant paiement, reçu PDF.
+
+       Version 1.1         Espace serveur, plan des tables, caisse et rapports de base.                       Élevée
+
+       Version 1.2         Disponibilité simple, alertes et gestion avancée des stocks.                       Élevée
+
+       Version 2           Réservations, fidélité, promotions, avis et analyses avancées.                     Évolutive
+
+ Recommandation : tester le MVP dans un restaurant pilote, sur quelques tables, avant de déployer la plateforme
+ dans plusieurs établissements. Tester les deux parcours de paiement dans des conditions réelles et avec des
+ transactions de test.
+
+
+ 16. Critères de validation
+  • Chaque QR ouvre la même application et identifie la bonne table et le bon restaurant.
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                                                        Page 5
+  • Une commande en attente de paiement caisse apparaît chez le caissier, jamais en cuisine.
+  • Une commande Mobile Money n'arrive en cuisine qu'après confirmation réelle du prestataire.
+  • Une commande payée à la caisse n'arrive en cuisine qu'après confirmation du caissier.
+  • Après paiement, la commande arrive automatiquement une seule fois sur l'écran cuisine.
+  • Les détails de table, plats, options, quantités et heure sont exacts.
+  • Un plat indisponible ne peut être ni commandé ni payé.
+  • Le reçu est téléchargeable ou peut être ignoré.
+  • Les rapports distinguent les paiements Mobile Money et caisse.
+  • Un restaurant ne peut consulter aucune donnée d'un autre établissement.
+
+
+ 17. Modèle économique : décision à reporter
+ Le mode de commercialisation n'est pas encore décidé. Il est préférable de ne pas figer le tarif pendant le
+ développement du MVP.
+
+       Modèle                   Principe                                            Observation
+
+       Abonnement               Le restaurant paie un montant fixe.                 Prévisible et simple à expliquer ; prévoir
+       mensuel                                                                      plusieurs niveaux.
+
+       Commission par           La plateforme prélève un montant ou                 Dépend du volume ; calcul et collecte à
+       commande                 pourcentage.                                        clarifier.
+
+       Formule hybride          Abonnement réduit et commission ou options.         Peut équilibrer revenu récurrent et
+                                                                                    accessibilité.
+
+ Recommandation : commencer par un restaurant pilote gratuit ou à tarif préférentiel, mesurer les coûts et
+ recueillir les retours, puis comparer abonnement et formule hybride. Les frais Mobile Money doivent rester distincts
+ du prix d'accès à la plateforme.
+
+
+ 18. Décisions actées
+       Sujet                           Décision
+
+       Produit                         Plateforme unique multi-restaurants.
+
+       QR                              QR différent par table ; même application.
+
+       Paiement                        Obligatoire avant envoi cuisine.
+
+       Modes                           Mobile Money ou paiement à la caisse.
+
+       Caisse                          Notification au caissier ; confirmation après encaissement ; puis envoi cuisine.
+
+       Cuisine                         Acceptation automatique après paiement ; écran/tablette.
+
+       Paiement mobile                 MTN MoMo et Orange Money, sous réserve des comptes marchands et API.
+
+       Frais                           Montant clairement affiché avant validation ; compte marchand par restaurant privilégié.
+
+       Stocks                          Disponibilité simple au départ ; ingrédients/recettes en évolution.
+
+       Tarification                    À décider après le pilote.
+
+
+
+ 19. Vérifications avant mise en production
+  • Conditions d'ouverture et d'utilisation des comptes marchands MTN et Orange.
+  • API, webhooks, environnement de test, frais, reversements et remboursements.
+  • Règles applicables à la répercussion des frais de paiement au client.
+  • Obligations de facturation, fiscalité, protection des données et conservation.
+  • Procédure de secours si Internet, prestataire de paiement ou écran cuisine est indisponible.
+
+
+ 20. Résultat attendu
+ Un restaurant peut créer son espace, configurer son menu, ses tables et son personnel, imprimer un QR code par
+ table et recevoir les commandes sur un écran cuisine. Le client paie soit par Mobile Money, soit à la caisse. Dans
+ les deux cas, seule une confirmation effective du paiement déclenche l'envoi automatique à la cuisine. Le gérant
+ suit les stocks, les encaissements, les ventes et les performances de son établissement.
+
+
+ 21. Fonctions complémentaires — Version 2 (évolutive)
+
+ Ces fonctions ne font pas partie du MVP. Elles sont planifiées pour la Version 2, après validation du pilote et stabilisation des flux de commande, de paiement et de cuisine.
+
+ 21.1 Réservations de tables et créneaux
+
+ Objectif : permettre au client de réserver une table pour une date et une heure donnée, avant de se déplacer au restaurant.
+
+ Spécifications :
+ • Le client sélectionne une date, un créneau horaire et un nombre de couverts.
+ • Le système vérifie la disponibilité des tables en fonction des réservations déjà confirmées et des commandes en cours.
+ • Le gérant définit les plages d'ouverture, la durée maximale d'occupation par créneau et le nombre de tables par zone.
+ • Confirmation de réservation par email ou SMS (si prestataire de notification configuré).
+ • Le serveur voit la liste des réservations du jour avec leur état : confirmée, arrivée, en cours, terminée, annulée, no-show.
+ • Conversion d'une réservation en commande à l'arrivée du client.
+ • Annulation ou modification de réservation par le client dans un délai défini par le restaurant.
+
+ Rôles concernés : Client, Serveur, Gérant.
+
+ 21.2 Programme de fidélité et récompenses
+
+ Objectif : fidéliser la clientèle récurrente sur consentement explicite.
+
+ Spécifications :
+ • Création d'un compte client facultatif (nom, email ou numéro de téléphone, consentement RGPD).
+ • Attribution de points proportionnels au montant dépensé (taux configurable par le gérant).
+ • Consultation du solde de points par le client depuis son espace.
+ • Conversion des points en réductions ou en offres gratuites.
+ • Historique des gains et des utilisations de points accessible au client et au gérant.
+ • Ajustement manuel du solde par le gérant (avec motif et journalisation).
+ • Consentement obligatoire : aucune donnée personnelle collectée par défaut.
+
+ Rôles concernés : Client, Gérant.
+
+ 21.3 Promotions, menus du jour, coupons et réductions
+
+ Objectif : animer les ventes et attirer du monde sur certains créneaux.
+
+ Spécifications :
+ • Codes promo applicables sur le montant total ou sur certains articles (pourcentage ou montant fixe).
+ • Dates de début et de fin de validité ; nombre d'utilisations limité ou illimité.
+ • Menus du jour : composition fixe (entrée + plat + dessert) à prix fixe, disponible certains jours.
+ • Coupons à usage unique (QR code ou code alphanumérique), distribution papier ou numérique.
+
+ Rôles concernés : Client, Gérant.
+
+ 21.4 Évaluations clients après le repas
+
+ Objectif : recueillir la satisfaction client pour améliorer le service et le menu.
+
+ Spécifications :
+ • Invitation à évaluer après qu'une commande est passée au statut « Servie / clôturée ».
+ • Évaluation sur une échelle de 1 à 5 étoiles, commentaire texte facultatif.
+ • Notation séparée : qualité des plats, rapidité du service, accueil.
+ • Évaluation associée à la commande et à la table.
+ • Tableau de bord gérant avec filtres par date, plat, note ; réponse publique ou privée aux commentaires.
+ • Modération : le gérant peut signaler un commentaire inapproprié.
+
+ Rôles concernés : Client, Gérant.
+
+ Critères de validation (Version 2)
+ • Une réservation créée pour un créneau complet bloque la table pour ce créneau.
+ • Un client ne peut réserver une table déjà réservée ou occupée pour le même créneau.
+ • Les points de fidélité se créditent automatiquement après paiement confirmé d'une commande.
+ • Un code promo expiré ou déjà utilisé est rejeté au moment du paiement.
+ • Une évaluation ne peut être déposée qu'après qu'une commande est « Servie / clôturée ».
+ • Respect de l'isolation stricte entre restaurants.
+
+ Dépendances techniques
+ • Nouvelles tables : reservation, reservation_slot, loyalty_account, loyalty_transaction, promotion, promotion_usage, coupon, review.
+ • Temps réel : notification au serveur dès qu'un client avec réservation arrive ou qu'une évaluation est déposée.
+ • Sécurité : consentement explicite pour le programme de fidélité et la collecte d'avis.
+
+ Fin du cahier des charges – Version 1.1
+
+
+Plateforme multi-restaurants – Cahier des charges V1.1                                                                            Page 6
+
