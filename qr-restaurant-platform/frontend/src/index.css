@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   Design tokens. Les valeurs sont injectées dynamiquement par ThemeProvider.
+   Ces déclarations servent de valeurs par défaut : palette du ndop bamiléké
+   (indigo profond, écru tissé et blanc).
+   Ne jamais coder de couleur en dur dans les composants.
+--------------------------------------------------------------------------- */
+:root {
+  --color-primary: #1f2d5f;
+  --color-secondary: #e9e1cf;
+  --color-background: #f6f2e9;
+  --color-text: #1b1f33;
+
+  --color-on-primary: #ffffff;
+  --color-on-secondary: #1b1f33;
+
+  --color-primary-hover: #162144;
+  --color-secondary-hover: #ddd3bc;
+  --color-primary-border: #152042;
+  --color-secondary-border: #d3c7ac;
+
+  --color-border: #e2dac8;
+  --color-surface: #ffffff;
+  --color-muted: #6f6b61;
+
+  /* Couleurs fixes — jamais modifiables par le gérant. */
+  --color-success: #2f7d4a;
+  --color-danger: #b42318;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: var(--color-background);
+  background-image: radial-gradient(rgba(31, 45, 95, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-card border border-line bg-surface shadow-soft;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-muted;
+  }
+
+  .pb-safe {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Rangées horizontales sans scrollbar visible. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Empêche le zoom involontaire sur iOS tout en gardant une base lisible. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+::selection {
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+}

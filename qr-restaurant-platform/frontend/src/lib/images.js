@@ -1,0 +1,2 @@
+export const FOOD_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%23E9E1CF'/%3E%3Cpath d='M200 78 262 150 200 222 138 150Z' fill='none' stroke='%231F2D5F' stroke-width='7'/%3E%3Cpath d='M200 116 232 150 200 184 168 150Z' fill='none' stroke='%231F2D5F' stroke-width='4'/%3E%3Cpath d='M200 140 210 150 200 160 190 150Z' fill='%231F2D5F'/%3E%3C/svg%3E";

@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: qr_restaurant_db
+    environment:
+      POSTGRES_USER: qruser
+      POSTGRES_PASSWORD: qrpassword
+      POSTGRES_DB: qr_restaurant
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qruser -d qr_restaurant"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: qr_restaurant_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 4100
+      DATABASE_URL: postgresql://qruser:qrpassword@postgres:5432/qr_restaurant
+      JWT_SECRET: ${JWT_SECRET:?Definissez JWT_SECRET dans votre environnement avant docker compose}
+      JWT_EXPIRES_IN: 12h
+      FRONTEND_URL: http://localhost:5173
+      PUBLIC_APP_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173
+      PAYMENT_PROVIDER: simulate
+      AUTO_MIGRATE: "true"
+    ports:
+      - "4100:4100"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
+
+  frontend:
+    build: ./frontend
+    container_name: qr_restaurant_frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_API_URL: http://localhost:4100
+      VITE_SOCKET_URL: http://localhost:4100
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host
+
+volumes:
+  postgres_data:
