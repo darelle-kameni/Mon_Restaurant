@@ -2,14 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, Field, Modal, Textarea } from './ui';
 import { formatPrice } from '../lib/format';
 import { FOOD_PLACEHOLDER } from '../lib/images';
+import { useTranslation } from '../i18n/I18nProvider';
 
 function QuantityControl({ value, onChange }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center rounded-full border border-line bg-background p-1">
       <button
         type="button"
         onClick={() => onChange(Math.max(1, value - 1))}
-        aria-label="Diminuer la quantité"
+        aria-label={t('components.productSheet.decrease')}
         className="flex h-12 w-12 items-center justify-center rounded-full text-2xl font-bold text-primary"
       >
         −
@@ -18,7 +20,7 @@ function QuantityControl({ value, onChange }) {
       <button
         type="button"
         onClick={() => onChange(Math.min(20, value + 1))}
-        aria-label="Augmenter la quantité"
+        aria-label={t('components.productSheet.increase')}
         className="flex h-12 w-12 items-center justify-center rounded-full text-2xl font-bold text-primary"
       >
         +
@@ -28,6 +30,7 @@ function QuantityControl({ value, onChange }) {
 }
 
 export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd }) {
+  const { t } = useTranslation();
   const [quantity, setQuantity] = useState(1);
   const [selectedOptionIds, setSelectedOptionIds] = useState([]);
   const [notes, setNotes] = useState('');
@@ -64,7 +67,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
       footer={
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Total</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{t('common.total')}</p>
             <p className="text-xl font-extrabold text-ink">{formatPrice(total, currency)}</p>
           </div>
           <Button
@@ -75,7 +78,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
             }}
             className="min-w-[170px]"
           >
-            Ajouter au panier
+            {t('components.productSheet.addToCart')}
           </Button>
         </div>
       }
@@ -91,7 +94,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
         {options.length > 0 && (
           <fieldset>
             <legend className="text-xs font-bold uppercase tracking-wide text-muted">
-              Options et suppléments
+              {t('components.productSheet.options')}
             </legend>
             <div className="mt-2 space-y-2">
               {options.map((option) => {
@@ -113,7 +116,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
                       <span className="font-semibold text-ink">{option.name}</span>
                     </span>
                     <span className="text-xs font-bold text-muted">
-                      {Number(option.price) > 0 ? `+ ${formatPrice(option.price, currency)}` : 'Inclus'}
+                      {Number(option.price) > 0 ? `+ ${formatPrice(option.price, currency)}` : t('components.productSheet.included')}
                     </span>
                   </label>
                 );
@@ -122,7 +125,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
           </fieldset>
         )}
 
-        <Field label="Remarque pour la cuisine" hint="Allergies, cuisson, sans piment…">
+        <Field label={t('components.productSheet.notesLabel')} hint={t('components.productSheet.notesHint')}>
           <Textarea
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
@@ -132,7 +135,7 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
         </Field>
 
         <div className="flex items-center justify-between gap-3 rounded-card border border-line bg-background p-3">
-          <span className="text-sm font-bold text-ink">Quantité</span>
+          <span className="text-sm font-bold text-ink">{t('components.productSheet.quantity')}</span>
           <QuantityControl value={quantity} onChange={setQuantity} />
         </div>
       </div>

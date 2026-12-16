@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Field, Input } from './ui';
 import { extractTableToken } from '../lib/order';
 import { NdopBackdrop } from './Ndop';
+import { useTranslation } from '../i18n/I18nProvider';
 
 export default function QRScanner({ onTokenScanned }) {
+  const { t } = useTranslation();
   const [manual, setManual] = useState('');
   const [error, setError] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -38,21 +40,19 @@ export default function QRScanner({ onTokenScanned }) {
     (raw) => {
       const token = extractTableToken(raw);
       if (!token) {
-        setError('Ce QR code ne contient pas un lien de table valide.');
+        setError(t('components.qrScanner.invalidQr'));
         return;
       }
       stopCamera();
       onTokenScanned?.(token);
     },
-    [onTokenScanned, stopCamera]
+    [onTokenScanned, stopCamera, t]
   );
 
   const startCamera = async () => {
     setError('');
     if (!cameraAvailable) {
-      setError(
-        'Le scan caméra n’est pas disponible sur ce navigateur. Saisissez le code ou le lien figurant sous le QR code.'
-      );
+      setError(t('components.qrScanner.cameraUnavailable'));
       return;
     }
     try {
@@ -77,7 +77,7 @@ export default function QRScanner({ onTokenScanned }) {
         }
       }, 450);
     } catch {
-      setError('Accès à la caméra impossible ou refusé. Vous pouvez saisir le code manuellement.');
+      setError(t('components.qrScanner.cameraDenied'));
     }
   };
 
@@ -85,7 +85,7 @@ export default function QRScanner({ onTokenScanned }) {
     event.preventDefault();
     const token = extractTableToken(manual);
     if (!token) {
-      setError('Code invalide. Collez le lien complet du QR code ou saisissez le jeton de la table.');
+      setError(t('components.qrScanner.invalidCode'));
       return;
     }
     setError('');
@@ -106,13 +106,13 @@ export default function QRScanner({ onTokenScanned }) {
               <path d="M16 24h16" />
             </svg>
           </div>
-          <h2 className="mt-4 font-display text-2xl font-bold">Scannez le QR de votre table</h2>
+          <h2 className="mt-4 font-display text-2xl font-bold">{t('components.qrScanner.title')}</h2>
           <p className="mt-2 max-w-sm text-sm opacity-80">
-            Votre table et le menu du restaurant s’ouvriront automatiquement.
+            {t('components.qrScanner.subtitle')}
           </p>
           <div className="mt-5 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
             <Button variant="inverse" onClick={scanning ? stopCamera : startCamera}>
-              {scanning ? 'Arrêter la caméra' : 'Activer la caméra'}
+              {scanning ? t('components.qrScanner.stopCamera') : t('components.qrScanner.startCamera')}
             </Button>
           </div>
         </div>
@@ -127,8 +127,8 @@ export default function QRScanner({ onTokenScanned }) {
       <section className="card p-5">
         <form onSubmit={submitManual} className="space-y-3">
           <Field
-            label="Code ou lien de la table"
-            hint="Le jeton se trouve sous le QR code ou dans le lien après /menu/."
+            label={t('components.qrScanner.codeLabel')}
+            hint={t('components.qrScanner.codeHint')}
           >
             <Input
               value={manual}
@@ -136,7 +136,7 @@ export default function QRScanner({ onTokenScanned }) {
                 setManual(event.target.value);
                 if (error) setError('');
               }}
-              placeholder="Collez le lien ou le code de la table"
+              placeholder={t('components.qrScanner.codePlaceholder')}
               autoComplete="off"
               spellCheck="false"
             />
@@ -147,7 +147,7 @@ export default function QRScanner({ onTokenScanned }) {
             </p>
           )}
           <Button type="submit" size="lg" className="w-full" disabled={!manual.trim()}>
-            Ouvrir le menu
+            {t('components.qrScanner.openMenu')}
           </Button>
         </form>
       </section>

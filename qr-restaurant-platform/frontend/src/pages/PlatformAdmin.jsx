@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatDateTime } from '../lib/format';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import {
   Badge,
@@ -13,6 +14,7 @@ import {
 } from '../components/ui';
 
 export default function PlatformAdmin() {
+  const { t } = useTranslation();
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,11 +34,11 @@ export default function PlatformAdmin() {
       setRestaurants(data);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger les restaurants');
+      setError(err.message || t('platformAdmin.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -45,13 +47,13 @@ export default function PlatformAdmin() {
   const submit = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) {
-      setError('Le nom du restaurant est requis.');
+      setError(t('platformAdmin.nameRequired'));
       return;
     }
     let manager;
     if (form.managerEmail.trim()) {
       if (!form.managerPassword || form.managerPassword.length < 8) {
-        setError('Le mot de passe du gérant doit contenir au moins 8 caractères.');
+        setError(t('platformAdmin.passwordLength'));
         return;
       }
       manager = {
@@ -76,7 +78,7 @@ export default function PlatformAdmin() {
       setForm({ name: '', slug: '', managerName: '', managerEmail: '', managerPassword: '' });
       await load();
     } catch (err) {
-      setError(err.message || 'Création impossible');
+      setError(err.message || t('common.createError'));
     } finally {
       setSaving(false);
     }
@@ -84,8 +86,8 @@ export default function PlatformAdmin() {
 
   return (
     <StaffLayout
-      title="Administration plateforme"
-      subtitle="Créer et superviser les espaces restaurants"
+      title={t('platformAdmin.title')}
+      subtitle={t('platformAdmin.subtitle')}
       backTo={null}
       wide
     >
@@ -102,19 +104,19 @@ export default function PlatformAdmin() {
 
       <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
         <Card className="p-4 sm:p-5">
-          <h2 className="font-display text-xl font-bold text-ink">Nouvel espace restaurant</h2>
+          <h2 className="font-display text-xl font-bold text-ink">{t('platformAdmin.newSpace')}</h2>
           <p className="mt-1 text-xs text-muted">
-            Un gérant est créé en même temps que l’espace, si son email est renseigné.
+            {t('platformAdmin.newSpaceHint')}
           </p>
           <form onSubmit={submit} className="mt-4 space-y-3">
-            <Field label="Nom du restaurant">
+            <Field label={t('platformAdmin.restaurantName')}>
               <Input
                 value={form.name}
                 onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
                 placeholder="Ex : Ndop & Saveurs"
               />
             </Field>
-            <Field label="Identifiant (slug)" hint="Facultatif — généré depuis le nom.">
+            <Field label={t('platformAdmin.slug')} hint={t('platformAdmin.slugHint')}>
               <Input
                 value={form.slug}
                 onChange={(event) => setForm((prev) => ({ ...prev, slug: event.target.value }))}
@@ -123,14 +125,14 @@ export default function PlatformAdmin() {
               />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Nom du gérant">
+              <Field label={t('platformAdmin.managerName')}>
                 <Input
                   value={form.managerName}
                   onChange={(event) => setForm((prev) => ({ ...prev, managerName: event.target.value }))}
-                  placeholder="Facultatif"
+                  placeholder={t('platformAdmin.optional')}
                 />
               </Field>
-              <Field label="Email du gérant">
+              <Field label={t('platformAdmin.managerEmail')}>
                 <Input
                   type="email"
                   value={form.managerEmail}
@@ -139,7 +141,7 @@ export default function PlatformAdmin() {
                 />
               </Field>
             </div>
-            <Field label="Mot de passe du gérant" hint="8 caractères minimum.">
+            <Field label={t('platformAdmin.managerPassword')} hint={t('platformAdmin.passwordHint')}>
               <Input
                 type="password"
                 value={form.managerPassword}
@@ -148,20 +150,20 @@ export default function PlatformAdmin() {
               />
             </Field>
             <Button type="submit" className="w-full" disabled={saving}>
-              {saving ? 'Création…' : 'Créer l’espace restaurant'}
+              {saving ? t('platformAdmin.creating') : t('platformAdmin.createSpace')}
             </Button>
           </form>
         </Card>
 
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-ink">Restaurants</h2>
-            <span className="text-xs text-muted">{restaurants.length} espace(s)</span>
+            <h2 className="font-display text-xl font-bold text-ink">{t('platformAdmin.restaurants')}</h2>
+            <span className="text-xs text-muted">{restaurants.length} {t('platformAdmin.spaces')}</span>
           </div>
           {loading ? (
-            <Spinner label="Chargement…" />
+            <Spinner label={t('common.loading')} />
           ) : restaurants.length === 0 ? (
-            <EmptyState icon="◇" title="Aucun restaurant" text="Créez le premier espace." />
+            <EmptyState icon="◇" title={t('platformAdmin.noRestaurants')} text={t('platformAdmin.noRestaurantsText')} />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {restaurants.map((restaurant) => (
@@ -174,7 +176,7 @@ export default function PlatformAdmin() {
                       <p className="text-[11px] text-muted">/{restaurant.slug}</p>
                     </div>
                     <Badge tone={restaurant.active ? 'success' : 'danger'}>
-                      {restaurant.active ? 'Actif' : 'Inactif'}
+                      {restaurant.active ? t('common.active') : t('common.inactive')}
                     </Badge>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted">
@@ -182,14 +184,14 @@ export default function PlatformAdmin() {
                       {restaurant.currency}
                     </span>
                     <span className="rounded-full bg-background px-2.5 py-1">
-                      {restaurant.tables} table(s)
+                      {restaurant.tables} {t('platformAdmin.tables')}
                     </span>
                     <span className="rounded-full bg-background px-2.5 py-1">
-                      {restaurant.managers} gérant(s)
+                      {restaurant.managers} {t('platformAdmin.managers')}
                     </span>
                   </div>
                   <p className="mt-3 text-[10px] text-muted">
-                    Créé le {formatDateTime(restaurant.created_at)}
+                    {t('platformAdmin.createdOn')} {formatDateTime(restaurant.created_at)}
                   </p>
                 </Card>
               ))}

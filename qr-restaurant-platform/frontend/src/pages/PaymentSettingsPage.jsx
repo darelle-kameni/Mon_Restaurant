@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import { Badge, Button, Card, EmptyState, Field, Input, Select, Spinner, Toggle } from '../components/ui';
 
 export default function PaymentSettingsPage() {
   const { restaurant } = useAuth();
+  const { t } = useTranslation();
   const [providers, setProviders] = useState([]);
   const [credentials, setCredentials] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,11 +38,11 @@ export default function PaymentSettingsPage() {
       }
       setForms(initialForms);
     } catch (err) {
-      setError(err.message || 'Impossible de charger la configuration');
+      setError(err.message || t('paymentSettings.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -105,7 +107,7 @@ export default function PaymentSettingsPage() {
       setToast(`Identifiants ${provider} enregistrés.`);
       load();
     } catch (err) {
-      setError(err.message || 'Enregistrement impossible');
+      setError(err.message || t('common.saveError'));
     } finally {
       setSaving(null);
     }
@@ -119,7 +121,7 @@ export default function PaymentSettingsPage() {
       setToast(`Identifiants ${provider} supprimés.`);
       load();
     } catch (err) {
-      setError(err.message || 'Suppression impossible');
+      setError(err.message || t('common.deleteError'));
     } finally {
       setSaving(null);
     }
@@ -127,8 +129,8 @@ export default function PaymentSettingsPage() {
 
   return (
     <StaffLayout
-      title="Paiement Mobile Money"
-      subtitle="Identifiants marchands MTN MoMo et Orange Money"
+      title={t('paymentSettings.title')}
+      subtitle={t('paymentSettings.subtitle')}
       wide
     >
       {toast && (
@@ -146,9 +148,9 @@ export default function PaymentSettingsPage() {
       )}
 
       {loading ? (
-        <Spinner label="Chargement des prestataires…" className="min-h-[40vh]" />
+        <Spinner label={t('common.loading')} className="min-h-[40vh]" />
       ) : providers.length === 0 ? (
-        <EmptyState icon="◇" title="Aucun prestataire disponible" text="Aucun prestataire de paiement Mobile Money n'est configuré." />
+        <EmptyState icon="◇" title={t('paymentSettings.noProviders')} text={t('paymentSettings.noProviders')} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {providers.map((provider) => {
@@ -163,10 +165,10 @@ export default function PaymentSettingsPage() {
                     <h3 className="font-display text-lg font-bold text-ink">{provider.label}</h3>
                     <p className="text-[11px] text-muted">
                       {configured
-                        ? `${existing.environment === 'production' ? 'Production' : 'Sandbox'} · ${
-                            existing.enabled ? 'Activé' : 'Désactivé'
+                        ? `${existing.environment === 'production' ? t('paymentSettings.production') : t('paymentSettings.sandbox')} · ${
+                            existing.enabled ? t('paymentSettings.enabled') : t('paymentSettings.disabled')
                           }`
-                        : 'Non configuré'}
+                        : t('paymentSettings.configured')}
                     </p>
                   </div>
                   <Toggle
@@ -177,13 +179,13 @@ export default function PaymentSettingsPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <Field label="Environnement">
+                  <Field label={t('paymentSettings.environment')}>
                     <Select
                       value={form.environment}
                       onChange={(event) => setEnvironment(provider.id, event.target.value)}
                     >
-                      <option value="sandbox">Sandbox (test)</option>
-                      <option value="production">Production</option>
+                      <option value="sandbox">{t('paymentSettings.sandbox')}</option>
+                      <option value="production">{t('paymentSettings.production')}</option>
                     </Select>
                   </Field>
 
@@ -191,7 +193,7 @@ export default function PaymentSettingsPage() {
                     <Field
                       key={field.key}
                       label={field.label}
-                      hint={field.secret ? 'Valeur masquée — laissez vide pour conserver le secret existant.' : undefined}
+                      hint={field.secret ? t('paymentSettings.secretHint') : undefined}
                     >
                       <Input
                         type={field.secret ? 'password' : 'text'}
@@ -210,7 +212,7 @@ export default function PaymentSettingsPage() {
                     onClick={() => save(provider.id)}
                     disabled={saving === provider.id}
                   >
-                    {saving === provider.id ? 'Enregistrement…' : 'Enregistrer'}
+                    {saving === provider.id ? t('paymentSettings.saving') : t('paymentSettings.save')}
                   </Button>
                   {configured && (
                     <Button
@@ -218,7 +220,7 @@ export default function PaymentSettingsPage() {
                       onClick={() => remove(provider.id)}
                       disabled={saving === provider.id}
                     >
-                      Supprimer
+                      {t('common.delete')}
                     </Button>
                   )}
                 </div>
@@ -229,14 +231,9 @@ export default function PaymentSettingsPage() {
       )}
 
       <div className="mt-5 rounded-card border border-line bg-surface p-4 text-xs leading-relaxed text-muted">
-        <p className="font-bold text-ink">À savoir</p>
+        <p className="font-bold text-ink">{t('paymentSettings.note')}</p>
         <p className="mt-1">
-          Ces identifiants sont stockés côté serveur et ne sont jamais renvoyés au navigateur en
-          clair. En environnement <strong>sandbox</strong>, aucun argent réel n'est débité.
-          Pour activer les vrais paiements, passez en <strong>production</strong> avec les
-          identifiants fournis par MTN / Orange, puis configurez l'URL de notification (webhook)
-          sur votre console marchand vers{' '}
-          <code className="break-all">/api/payments/webhook/&lt;prestataire&gt;</code>.
+          {t('paymentSettings.noteText')}
         </p>
       </div>
     </StaffLayout>

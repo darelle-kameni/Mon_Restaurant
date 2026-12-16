@@ -2,23 +2,13 @@ import { Link, useNavigate } from '../router';
 import { Button } from '../components/ui';
 import { NdopBackdrop, NdopBand, NdopDivider, NdopEmblem } from '../components/Ndop';
 import { DEFAULT_THEME, ThemeScope } from '../theme/ThemeProvider';
+import { useTranslation } from '../i18n/I18nProvider';
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
 
 const FEATURES = [
-  {
-    number: '01',
-    title: 'Scannez',
-    text: 'Un QR code par table, le même menu pour tous. La table est reconnue automatiquement.',
-  },
-  {
-    number: '02',
-    title: 'Payez',
-    text: 'Mobile Money ou caisse. La cuisine ne reçoit la commande qu’après confirmation du paiement.',
-  },
-  {
-    number: '03',
-    title: 'Savourez',
-    text: 'Suivez la préparation en direct, sans compte ni installation, et téléchargez votre reçu.',
-  },
+  { number: '01', titleKey: 'landing.features.scan.title', textKey: 'landing.features.scan.text' },
+  { number: '02', titleKey: 'landing.features.pay.title', textKey: 'landing.features.pay.text' },
+  { number: '03', titleKey: 'landing.features.enjoy.title', textKey: 'landing.features.enjoy.text' },
 ];
 
 const PHONE_DISHES = [
@@ -35,6 +25,7 @@ const PHONE_DISHES = [
 ];
 
 function PhonePreview() {
+  const { t } = useTranslation();
   return (
     <div className="relative mx-auto w-full max-w-[340px]">
       <div aria-hidden="true" className="absolute -inset-6 -z-10 rounded-[3rem] bg-secondary/70 blur-2xl" />
@@ -57,8 +48,8 @@ function PhonePreview() {
           </div>
           <div className="relative mx-3 overflow-hidden rounded-card bg-primary p-3 text-on-primary">
             <NdopBackdrop opacity={0.22} />
-            <p className="relative text-[9px] font-bold uppercase tracking-[0.18em] opacity-80">Bienvenue</p>
-            <p className="relative mt-1 font-display text-lg font-bold">Bon appétit.</p>
+            <p className="relative text-[9px] font-bold uppercase tracking-[0.18em] opacity-80">{t('landing.phoneWelcome')}</p>
+            <p className="relative mt-1 font-display text-lg font-bold">{t('landing.phoneEnjoy')}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 p-3">
             {PHONE_DISHES.map((dish) => (
@@ -78,17 +69,17 @@ function PhonePreview() {
           </div>
           <div className="mx-3 mb-3 flex items-center justify-between rounded-btn bg-primary px-3 py-2 text-on-primary">
             <div>
-              <p className="text-[9px] opacity-80">2 articles</p>
+              <p className="text-[9px] opacity-80">2 {t('landing.phoneItems')}</p>
               <p className="text-sm font-extrabold">6 000 F CFA</p>
             </div>
             <span className="rounded-full bg-surface px-3 py-1.5 text-[9px] font-bold text-primary">
-              Voir le panier
+              {t('landing.phoneCart')}
             </span>
           </div>
         </div>
       </div>
       <p className="mt-4 text-center text-[11px] text-muted">
-        Un QR à sa table, un menu à jour, aucun téléchargement.
+        {t('landing.phoneCaption')}
       </p>
     </div>
   );
@@ -96,6 +87,7 @@ function PhonePreview() {
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   return (
     <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
       <div className="relative min-h-screen overflow-hidden">
@@ -113,48 +105,52 @@ export default function LandingPage() {
           <Link to="/" className="flex items-center gap-3">
             <NdopEmblem className="text-primary" size={40} />
             <div>
-              <p className="font-display text-lg font-bold leading-none text-ink">Ndop Table</p>
+              <p className="font-display text-lg font-bold leading-none text-ink">{t('landing.brand')}</p>
               <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">
-                Commande à table
+                {t('landing.tagline')}
               </p>
             </div>
           </Link>
-          <Link
-            to="/login"
-            className="min-h-[44px] rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary"
-          >
-            Espace personnel
-          </Link>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <Link
+              to="/login"
+              className="min-h-[44px] rounded-full border border-line bg-surface px-4 py-2.5 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary"
+            >
+              {t('landing.loginLink')}
+            </Link>
+          </div>
         </header>
 
         <main className="relative">
           <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-14 pt-6 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:pb-20">
             <div>
-              <p className="eyebrow">Le service à table, revisité</p>
+              <p className="eyebrow">{t('landing.eyebrow')}</p>
               <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] text-ink sm:text-5xl lg:text-6xl">
-                Le goût du <span className="text-primary">Ndop</span>, commandé à table.
+                {t('landing.headlinePrefix')}
+                <span className="text-primary">{t('landing.headlineNdop')}</span>
+                {t('landing.headlineSuffix')}
               </h1>
               <p className="mt-4 max-w-lg text-base leading-relaxed text-muted">
-                Scannez le QR de votre table, choisissez vos plats, payez par Mobile Money ou à la
-                caisse. La cuisine reçoit votre commande dès que le paiement est confirmé.
+                {t('landing.subtitle')}
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Button size="lg" onClick={() => navigate('/scan')}>
-                  Scanner le QR de ma table
+                  {t('landing.scanButton')}
                 </Button>
                 <Button size="lg" variant="secondary" onClick={() => navigate('/scan')}>
-                  J’ai un code de table
+                  {t('landing.codeButton')}
                 </Button>
               </div>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Sans installation
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> {t('landing.badgeNoInstall')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Paiement vérifié
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> {t('landing.badgeVerifiedPayment')}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Cuisine en direct
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> {t('landing.badgeLiveKitchen')}
                 </span>
               </div>
             </div>
@@ -164,9 +160,9 @@ export default function LandingPage() {
           <section className="border-y border-line bg-surface/70">
             <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
               <div className="text-center">
-                <p className="eyebrow">Le service en trois temps</p>
+                <p className="eyebrow">{t('landing.featureEyebrow')}</p>
                 <h2 className="mt-2 font-display text-3xl font-bold text-ink">
-                  Trois gestes, zéro attente.
+                  {t('landing.featureTitle')}
                 </h2>
                 <NdopDivider className="mx-auto mt-4 max-w-md" />
               </div>
@@ -179,8 +175,8 @@ export default function LandingPage() {
                       </span>
                       <span className="h-2.5 w-2.5 rotate-45 rounded-[2px] bg-primary" aria-hidden="true" />
                     </div>
-                    <h3 className="mt-4 font-display text-xl font-bold text-ink">{feature.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted">{feature.text}</p>
+                    <h3 className="mt-4 font-display text-xl font-bold text-ink">{t(feature.titleKey)}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{t(feature.textKey)}</p>
                   </article>
                 ))}
               </div>
@@ -193,13 +189,13 @@ export default function LandingPage() {
               <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] opacity-75">
-                    Vous gérez un restaurant ?
+                    {t('landing.ctaEyebrow')}
                   </p>
                   <h2 className="mt-2 max-w-xl font-display text-2xl font-bold sm:text-3xl">
-                    Un espace par établissement. Un QR par table.
+                    {t('landing.ctaTitle')}
                   </h2>
                   <p className="mt-2 max-w-lg text-sm opacity-80">
-                    Menu, tables, cuisine, caisse et rapports réunis dans une seule interface.
+                    {t('landing.ctaText')}
                   </p>
                 </div>
                 <Button
@@ -209,7 +205,7 @@ export default function LandingPage() {
                   size="lg"
                   className="shrink-0"
                 >
-                  Accéder à mon espace
+                  {t('landing.ctaButton')}
                 </Button>
               </div>
             </div>
@@ -218,7 +214,7 @@ export default function LandingPage() {
 
         <footer className="relative mx-auto max-w-6xl px-5 pb-10 text-center text-xs text-muted sm:px-8">
           <NdopBand tone="light" height="h-2" className="mb-5 rounded-full" />
-          <p>Ndop Table — le service à table inspiré du ndop bamiléké.</p>
+          <p>{t('landing.footer')}</p>
         </footer>
       </div>
     </ThemeScope>

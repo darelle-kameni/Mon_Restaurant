@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import { useTheme, PRESETS, DEFAULT_THEME, computeThemeVars } from '../theme/ThemeProvider';
 import {
   bestTextContrast,
@@ -15,13 +16,14 @@ import { NdopBackdrop, NdopBand, NdopDivider, RestaurantMark } from '../componen
 import { Button, Card, Field, Input, Toggle } from '../components/ui';
 
 const COLOR_FIELDS = [
-  { key: 'primary', label: 'Couleur principale' },
-  { key: 'secondary', label: 'Couleur secondaire' },
-  { key: 'background', label: 'Couleur de fond' },
+  { key: 'primary', labelKey: 'appearance.colorPrimary' },
+  { key: 'secondary', labelKey: 'appearance.colorSecondary' },
+  { key: 'background', labelKey: 'appearance.colorBackground' },
 ];
 
 export default function AppearancePage() {
   const { restaurant, refresh } = useAuth();
+  const { t } = useTranslation();
   const { applyTheme } = useTheme();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -127,30 +129,30 @@ export default function AppearancePage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 3500);
     } catch (err) {
-      setSaveError(err.message || 'Enregistrement impossible');
+      setSaveError(err.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <StaffLayout title="Apparence" subtitle="Identité et palette Ndop du restaurant" wide>
+    <StaffLayout title={t('appearance.title')} subtitle={t('appearance.subtitle')} wide>
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
         <div className="space-y-4">
           <Card className="p-4 sm:p-5">
-            <h2 className="font-display text-xl font-bold text-ink">Identité</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('appearance.identity')}</h2>
             <p className="mt-1 text-xs text-muted">
-              Le nom et la couleur s’affichent sur le menu client et les reçus.
+              {t('appearance.identityHint')}
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label="Nom du restaurant">
+              <Field label={t('appearance.restaurantName')}>
                 <Input
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   maxLength={255}
                 />
               </Field>
-              <Field label="Téléphone">
+              <Field label={t('appearance.phone')}>
                 <Input
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
@@ -158,7 +160,7 @@ export default function AppearancePage() {
                   placeholder="+225 07 00 00 00"
                 />
               </Field>
-              <Field label="Logo (emoji)">
+              <Field label={t('appearance.logo')}>
                 <Input
                   value={draft.logo}
                   onChange={(event) => updateField('logo', event.target.value)}
@@ -169,12 +171,12 @@ export default function AppearancePage() {
               <div className="flex items-end">
                 <div className="flex w-full items-center justify-between rounded-btn border border-line bg-background px-3 py-2.5">
                   <div>
-                    <p className="text-xs font-bold text-ink">Motif décoratif ndop</p>
-                    <p className="text-[10px] text-muted">Losanges et chevrons en fond</p>
+                    <p className="text-xs font-bold text-ink">{t('appearance.ndopPattern')}</p>
+                    <p className="text-[10px] text-muted">{t('appearance.ndopHint')}</p>
                   </div>
                   <Toggle
                     checked={draft.ndop}
-                    label="Activer les motifs ndop"
+                    label={t('appearance.toggleNdop')}
                     onChange={(value) => updateField('ndop', value)}
                   />
                 </div>
@@ -183,9 +185,9 @@ export default function AppearancePage() {
           </Card>
 
           <Card className="p-4 sm:p-5">
-            <h2 className="font-display text-xl font-bold text-ink">Palette</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('appearance.palette')}</h2>
             <p className="mt-1 text-xs text-muted">
-              Valeurs par défaut : indigo du ndop, écru tissé et blanc.
+              {t('appearance.paletteHint')}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {PRESETS.map((preset) => {
@@ -225,7 +227,7 @@ export default function AppearancePage() {
                       htmlFor={`color-${field.key}`}
                       className="text-xs font-semibold text-muted"
                     >
-                      {field.label}
+                      {t(field.labelKey)}
                     </label>
                     <div className="mt-2 flex items-center gap-2">
                       <input
@@ -233,14 +235,14 @@ export default function AppearancePage() {
                         type="color"
                         value={colorValue}
                         onChange={(event) => updateField(field.key, event.target.value.toUpperCase())}
-                        aria-label={`${field.label} — sélecteur`}
+                        aria-label={`${t(field.labelKey)} — sélecteur`}
                         className="h-11 w-12 shrink-0 cursor-pointer rounded-btn border border-line bg-surface"
                       />
                       <input
                         type="text"
                         value={draft[field.key]}
                         onChange={(event) => updateField(field.key, event.target.value)}
-                        aria-label={`${field.label} — code hexadécimal`}
+                        aria-label={`${t(field.labelKey)} — code hexadécimal`}
                         spellCheck="false"
                         className={`min-h-[44px] w-full rounded-btn border bg-surface px-2 text-sm font-semibold uppercase text-ink outline-none ${
                           valid ? 'border-line focus:border-primary' : 'border-danger'
@@ -249,7 +251,7 @@ export default function AppearancePage() {
                     </div>
                     {!valid && (
                       <p className="mt-1 text-[11px] font-medium text-danger">
-                        Code hexadécimal invalide (ex : #1F2D5F).
+                        {t('appearance.invalidHex')}
                       </p>
                     )}
                   </div>
@@ -259,15 +261,15 @@ export default function AppearancePage() {
 
             <div className="mt-4 space-y-2 rounded-card border border-line bg-background p-3 text-xs">
               <p className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-ink">Contraste texte / bouton principal</span>
+                <span className="font-semibold text-ink">{t('appearance.contrastPrimary')}</span>
                 <span className={primaryOk ? 'font-bold text-success' : 'font-bold text-danger'}>
-                  {primaryOk ? 'bon' : 'limite'} · {formatRatio(primaryRatio)}
+                  {primaryOk ? t('appearance.good') : t('appearance.limit')} · {formatRatio(primaryRatio)}
                 </span>
               </p>
               <p className="flex items-center justify-between gap-2 text-muted">
-                <span>Contraste bandeau secondaire</span>
+                <span>{t('appearance.contrastSecondary')}</span>
                 <span className={secondaryRatio >= 4.5 ? 'font-bold text-success' : 'font-bold text-danger'}>
-                  {secondaryRatio >= 4.5 ? 'bon' : 'limite'} · {formatRatio(secondaryRatio)}
+                  {secondaryRatio >= 4.5 ? t('appearance.good') : t('appearance.limit')} · {formatRatio(secondaryRatio)}
                 </span>
               </p>
             </div>
@@ -276,7 +278,7 @@ export default function AppearancePage() {
 
         <div className="space-y-4 lg:sticky lg:top-24">
           <Card className="p-4 sm:p-5">
-            <h2 className="font-display text-xl font-bold text-ink">Aperçu</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('appearance.preview')}</h2>
             <div style={previewVars} className="mt-3 rounded-card border border-line bg-background p-4 text-ink">
               <div className="relative overflow-hidden rounded-card bg-primary p-4 text-on-primary">
                 {draft.ndop && <NdopBackdrop opacity={0.2} />}
@@ -286,17 +288,17 @@ export default function AppearancePage() {
                     <p className="font-display text-lg font-bold leading-tight">
                       {name || 'Votre restaurant'}
                     </p>
-                    <p className="text-[11px] opacity-80">Menu client · Table 3</p>
+                    <p className="text-[11px] opacity-80">{t('appearance.previewMenu')}</p>
                   </div>
                 </div>
                 <div className="relative mt-4 flex items-center justify-between rounded-btn bg-surface px-3 py-2.5 text-primary">
-                  <span className="text-xs font-bold">Poulet braisé</span>
+                  <span className="text-xs font-bold">{t('appearance.previewDish')}</span>
                   <span className="text-sm font-extrabold">
                     {formatPrice(4500, restaurant?.currency || 'XOF')}
                   </span>
                 </div>
                 <div className="relative mt-2 flex items-center justify-between rounded-btn bg-secondary px-3 py-2 text-on-secondary">
-                  <span className="text-xs font-bold">Total</span>
+                  <span className="text-xs font-bold">{t('common.total')}</span>
                   <span className="text-sm font-extrabold">
                     {formatPrice(9000, restaurant?.currency || 'XOF')}
                   </span>
@@ -305,14 +307,14 @@ export default function AppearancePage() {
               {draft.ndop && <NdopBand height="h-2" className="mt-3 rounded-full" />}
               <NdopDivider className="mt-4" />
               <p className="mt-3 text-center text-[11px] text-muted">
-                Les motifs ndop s’adaptent automatiquement à la palette choisie.
+                {t('appearance.previewNote')}
               </p>
             </div>
           </Card>
 
           {saved && (
             <p role="status" className="rounded-card border border-success/30 bg-success/10 px-4 py-3 text-sm font-semibold text-success">
-              Apparence enregistrée. Le menu client utilise la nouvelle palette.
+              {t('appearance.saved')}
             </p>
           )}
           {saveError && (
@@ -322,7 +324,7 @@ export default function AppearancePage() {
           )}
           {!canSave && (
             <p className="text-center text-[11px] font-medium text-danger">
-              Enregistrement bloqué : le bouton principal doit atteindre un contraste d’au moins 4,5:1.
+              {t('appearance.saveBlocked')}
             </p>
           )}
           <div className="flex gap-2">
@@ -332,10 +334,10 @@ export default function AppearancePage() {
               onClick={() => applyPreset(PRESETS[0])}
               disabled={saving}
             >
-              Palette Ndop
+              {t('appearance.ndopPalette')}
             </Button>
             <Button className="flex-1" onClick={handleSave} disabled={!canSave || saving}>
-              {saving ? 'Enregistrement…' : 'Enregistrer'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </div>

@@ -9,6 +9,7 @@ import { FOOD_PLACEHOLDER } from '../lib/images';
 import PageTopBar from '../components/PageTopBar';
 import { Button, Card, EmptyState, Field, Input, Spinner } from '../components/ui';
 import { DEFAULT_THEME, ThemeScope } from '../theme/ThemeProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 
 const OPERATORS = [
   { id: 'mtn', name: 'MTN MoMo', color: '#FFCC00', text: '#1B1F33' },
@@ -45,6 +46,7 @@ function MethodOption({ active, disabled, title, description, onClick }) {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const cart = useCart();
+  const { t } = useTranslation();
   const {
     tableToken,
     items,
@@ -87,7 +89,7 @@ export default function CheckoutPage() {
         });
       })
       .catch((err) => {
-        if (!cancelled) setLoadError(err.message || 'Menu introuvable');
+        if (!cancelled) setLoadError(err.message || t('publicMenu.notFound'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -125,11 +127,11 @@ export default function CheckoutPage() {
     for (const item of items) {
       const product = productMap.get(item.productId);
       if (!product) {
-        resultIssues.push({ key: item.key, message: `« ${item.name} » n’est plus au menu.` });
+        resultIssues.push({ key: item.key, message: t('checkout.notInMenu', { name: item.name }) });
         continue;
       }
       if (!product.available) {
-        resultIssues.push({ key: item.key, message: `« ${product.name} » n’est plus disponible.` });
+        resultIssues.push({ key: item.key, message: t('checkout.notAvailable', { name: product.name }) });
         continue;
       }
       const selectedOptions = [];
@@ -139,7 +141,7 @@ export default function CheckoutPage() {
         if (!live) {
           resultIssues.push({
             key: item.key,
-            message: `Une option de « ${product.name} » n’est plus proposée.`,
+            message: t('checkout.optionRemoved', { name: product.name }),
           });
           optionValid = false;
           break;
@@ -159,7 +161,7 @@ export default function CheckoutPage() {
       });
     }
     return { lines: resultLines, issues: resultIssues };
-  }, [menu, items]);
+  }, [menu, items, t]);
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const totals = computeOrderTotals({ subtotal, settings: activeSettings, paymentMethod: method });
@@ -170,15 +172,15 @@ export default function CheckoutPage() {
   if (!tableToken) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Votre panier" subtitle="Aucune table identifiée" backTo="/" />
+        <PageTopBar title={t('checkout.cart')} subtitle={t('checkout.noTable')} backTo="/" />
         <main className="mx-auto max-w-xl px-4 py-8 sm:px-6">
           <EmptyState
             icon="◇"
-            title="Commencez par scanner votre table"
-            text="Le panier est lié à une table précise pour que la cuisine sache où vous servir."
+            title={t('checkout.noTableTitle')}
+            text={t('checkout.noTableText')}
             action={
               <Button as={Link} to="/scan">
-                Scanner le QR de ma table
+                {t('checkout.scanQr')}
               </Button>
             }
           />
@@ -190,8 +192,8 @@ export default function CheckoutPage() {
   if (loading && !menu) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Votre commande" subtitle="Vérification du menu…" backTo={`/menu/${tableToken}`} />
-        <Spinner label="Vérification des disponibilités…" className="min-h-[50vh]" />
+        <PageTopBar title={t('checkout.order')} subtitle={t('checkout.verifying')} backTo={`/menu/${tableToken}`} />
+        <Spinner label={t('checkout.verifyingLabel')} className="min-h-[50vh]" />
       </ThemeScope>
     );
   }
@@ -199,15 +201,15 @@ export default function CheckoutPage() {
   if (loadError && !menu) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Votre commande" backTo={`/menu/${tableToken}`} />
+        <PageTopBar title={t('checkout.order')} backTo={`/menu/${tableToken}`} />
         <main className="mx-auto max-w-xl px-4 py-8 sm:px-6">
           <EmptyState
             icon="◇"
-            title="Menu momentanément indisponible"
+            title={t('checkout.menuUnavailable')}
             text={loadError}
             action={
               <Button as={Link} to={`/menu/${tableToken}`} variant="secondary">
-                Retour au menu
+                {t('checkout.backToMenu')}
               </Button>
             }
           />
@@ -219,15 +221,15 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Votre commande" backTo={`/menu/${tableToken}`} />
+        <PageTopBar title={t('checkout.order')} backTo={`/menu/${tableToken}`} />
         <main className="mx-auto max-w-xl px-4 py-8 sm:px-6">
           <EmptyState
             icon="◇"
-            title="Votre panier est vide"
-            text="Ajoutez vos premiers plats depuis le menu."
+            title={t('checkout.emptyCart')}
+            text={t('checkout.emptyCartText')}
             action={
               <Button as={Link} to={`/menu/${tableToken}`}>
-                Retour au menu
+                {t('checkout.backToMenu')}
               </Button>
             }
           />
@@ -242,7 +244,7 @@ export default function CheckoutPage() {
     event.preventDefault();
     if (issues.length > 0) return;
     if (method === 'mobile_money' && !isValidPhone(phone)) {
-      setSubmitError('Entrez un numéro Mobile Money valide (8 à 15 chiffres).');
+      setSubmitError(t('checkout.invalidPhone'));
       return;
     }
     setSubmitting(true);
@@ -270,7 +272,7 @@ export default function CheckoutPage() {
       clearCart();
       navigate(`/order/${result.trackingToken}`, { replace: true });
     } catch (err) {
-      setSubmitError(err.message || 'Impossible d’enregistrer la commande.');
+      setSubmitError(err.message || t('checkout.submitError'));
       idempotencyRef.current = makeIdempotencyKey();
     } finally {
       setSubmitting(false);
@@ -284,8 +286,8 @@ export default function CheckoutPage() {
   return (
     <ThemeScope theme={theme} className="min-h-screen pb-12">
       <PageTopBar
-        title="Votre commande"
-        subtitle={`${restaurantDisplayName} · Table ${tableNumber ?? '—'}`}
+        title={t('checkout.order')}
+        subtitle={`${restaurantDisplayName} · ${t('common.table')} ${tableNumber ?? '—'}`}
         backTo={`/menu/${tableToken}`}
       />
 
@@ -294,14 +296,14 @@ export default function CheckoutPage() {
           <div className="space-y-4">
             <Card className="p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-xl font-bold text-ink">Vos plats</h2>
+                <h2 className="font-display text-xl font-bold text-ink">{t('checkout.yourDishes')}</h2>
                 <span className="text-xs text-muted">
-                  {lines.reduce((sum, line) => sum + line.quantity, 0)} article(s)
+                  {lines.reduce((sum, line) => sum + line.quantity, 0)} {t('checkout.items')}
                 </span>
               </div>
               {priceChanged && (
                 <p className="mt-3 rounded-btn border border-secondary-border bg-secondary/50 px-3 py-2 text-xs font-semibold text-on-secondary">
-                  Certains prix ont été mis à jour. Le montant affiché est le prix actuel.
+                  {t('checkout.priceChanged')}
                 </p>
               )}
               <ul className="mt-3 divide-y divide-line">
@@ -335,7 +337,7 @@ export default function CheckoutPage() {
                         </div>
                       )}
                       {line.notes && (
-                        <p className="mt-1 text-[11px] italic text-muted">Note : {line.notes}</p>
+                        <p className="mt-1 text-[11px] italic text-muted">{t('common.note')} : {line.notes}</p>
                       )}
                       <div className="mt-2 flex items-center justify-between gap-2">
                         <div className="flex items-center rounded-full border border-line bg-background p-0.5">
@@ -364,7 +366,7 @@ export default function CheckoutPage() {
                           onClick={() => removeItem(line.key)}
                           className="min-h-[40px] rounded-full px-3 text-xs font-semibold text-danger hover:bg-danger/10"
                         >
-                          Retirer
+                          {t('menu.remove')}
                         </button>
                       </div>
                     </div>
@@ -375,36 +377,36 @@ export default function CheckoutPage() {
 
             {issues.length > 0 && (
               <Card className="border-danger/40 p-4">
-                <h2 className="text-sm font-bold text-danger">Vérifiez votre panier</h2>
+                <h2 className="text-sm font-bold text-danger">{t('checkout.checkCart')}</h2>
                 <ul className="mt-2 space-y-1 text-xs text-ink">
                   {issues.map((issue) => (
                     <li key={`${issue.key}-${issue.message}`}>• {issue.message}</li>
                   ))}
                 </ul>
                 <Button type="button" variant="danger" size="sm" className="mt-3" onClick={removeIssues}>
-                  Retirer les articles concernés
+                  {t('checkout.removeItems')}
                 </Button>
               </Card>
             )}
 
             <Card className="p-4 sm:p-5">
-              <h2 className="font-display text-xl font-bold text-ink">Paiement</h2>
+              <h2 className="font-display text-xl font-bold text-ink">{t('checkout.payment')}</h2>
               <p className="mt-1 text-xs text-muted">
-                Une commande n’est envoyée en cuisine qu’après confirmation du paiement.
+                {t('checkout.paymentHint')}
               </p>
               <div className="mt-4 space-y-3">
                 <MethodOption
                   active={method === 'caisse'}
                   disabled={!cashEnabled}
-                  title="Payer à la caisse"
-                  description="Votre commande est enregistrée. Le caissier la confirme après encaissement, puis elle part en cuisine."
+                  title={t('checkout.payCounter')}
+                  description={t('checkout.payCounterText')}
                   onClick={() => setMethod('caisse')}
                 />
                 <MethodOption
                   active={method === 'mobile_money'}
                   disabled={!mobileEnabled}
-                  title="Mobile Money"
-                  description="MTN MoMo ou Orange Money. Vous confirmez le paiement sur votre téléphone."
+                  title={t('checkout.mobileMoney')}
+                  description={t('checkout.mobileMoneyText')}
                   onClick={() => setMethod('mobile_money')}
                 />
               </div>
@@ -412,7 +414,7 @@ export default function CheckoutPage() {
               {method === 'mobile_money' && (
                 <div className="mt-4 space-y-4 rounded-card border border-line bg-background p-4">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-muted">Opérateur</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-muted">{t('checkout.operator')}</p>
                     <div className="mt-2 flex gap-2">
                       {OPERATORS.map((item) => (
                         <button
@@ -438,7 +440,7 @@ export default function CheckoutPage() {
                       ))}
                     </div>
                   </div>
-                  <Field label="Numéro Mobile Money" hint="Le numéro sur lequel vous recevrez la demande de paiement.">
+                  <Field label={t('checkout.phone')} hint={t('checkout.phoneHint')}>
                     <Input
                       type="tel"
                       inputMode="numeric"
@@ -450,8 +452,9 @@ export default function CheckoutPage() {
                   </Field>
                   {Number(activeSettings.mobileMoneyFeeRate || 0) > 0 && (
                     <p className="text-[11px] text-muted">
-                      Des frais de {Math.round(Number(activeSettings.mobileMoneyFeeRate) * 100)} %
-                      s’appliquent à ce moyen de paiement. Ils sont inclus dans le total ci-contre.
+                      {t('checkout.feeNote', {
+                        rate: Math.round(Number(activeSettings.mobileMoneyFeeRate) * 100),
+                      })}
                     </p>
                   )}
                 </div>
@@ -460,32 +463,32 @@ export default function CheckoutPage() {
           </div>
 
           <Card className="p-4 sm:p-5 lg:sticky lg:top-24">
-            <h2 className="font-display text-xl font-bold text-ink">Récapitulatif</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('checkout.summary')}</h2>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Sous-total</dt>
+                <dt className="text-muted">{t('checkout.subtotal')}</dt>
                 <dd className="font-semibold text-ink">{formatPrice(subtotal, currency)}</dd>
               </div>
               {totals.tax > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Taxes</dt>
+                  <dt className="text-muted">{t('checkout.taxes')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(totals.tax, currency)}</dd>
                 </div>
               )}
               {totals.serviceFee > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Service</dt>
+                  <dt className="text-muted">{t('checkout.service')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(totals.serviceFee, currency)}</dd>
                 </div>
               )}
               {totals.paymentFee > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Frais Mobile Money</dt>
+                  <dt className="text-muted">{t('checkout.mobileFee')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(totals.paymentFee, currency)}</dd>
                 </div>
               )}
               <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
-                <dt className="text-sm font-bold text-ink">Total à payer</dt>
+                <dt className="text-sm font-bold text-ink">{t('checkout.totalToPay')}</dt>
                 <dd className="text-2xl font-extrabold text-ink">{formatPrice(totals.total, currency)}</dd>
               </div>
             </dl>
@@ -501,13 +504,13 @@ export default function CheckoutPage() {
               disabled={submitting || issues.length > 0 || !menu}
             >
               {submitting
-                ? 'Enregistrement…'
+                ? t('common.saving')
                 : method === 'caisse'
-                  ? 'Enregistrer et payer à la caisse'
-                  : 'Envoyer la demande de paiement'}
+                  ? t('checkout.submitCounter')
+                  : t('checkout.submitMobile')}
             </Button>
             <p className="mt-3 text-center text-[11px] text-muted">
-              Vous pourrez suivre votre commande en direct et télécharger votre reçu.
+              {t('checkout.submitNote')}
             </p>
           </Card>
         </form>

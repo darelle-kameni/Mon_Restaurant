@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import { formatPrice } from '../lib/format';
 import { FOOD_PLACEHOLDER } from '../lib/images';
 import StaffLayout from '../components/StaffLayout';
@@ -24,6 +25,7 @@ function emptyOption() {
 
 export default function MenuManager() {
   const { user, restaurant } = useAuth();
+  const { t } = useTranslation();
   const canEdit = user.role === 'manager';
   const canToggle = ['manager', 'cook'].includes(user.role);
   const currency = restaurant?.currency || 'XOF';
@@ -54,11 +56,11 @@ export default function MenuManager() {
       setMenu(data);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger le menu');
+      setError(err.message || t('menu.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -80,7 +82,7 @@ export default function MenuManager() {
       );
       setError('');
     } catch (err) {
-      setError(err.message || 'Mise à jour de la disponibilité impossible');
+      setError(err.message || t('common.updateError'));
     }
   };
 
@@ -99,7 +101,7 @@ export default function MenuManager() {
   const saveCategory = async () => {
     const name = categoryForm.name.trim();
     if (!name) {
-      setFormError('Le nom de la catégorie est requis.');
+      setFormError(t('menu.requiredCategoryName'));
       return;
     }
     setSaving(true);
@@ -116,20 +118,20 @@ export default function MenuManager() {
       setCategoryModal(null);
       await load();
     } catch (err) {
-      setFormError(err.message || 'Enregistrement impossible');
+      setFormError(err.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteCategory = async (category) => {
-    if (!window.confirm(`Supprimer la catégorie « ${category.name} » ?`)) return;
+    if (!window.confirm(t('menu.confirmDeleteCategory', { name: category.name }))) return;
     try {
       await api(`/api/menu/categories/${category.id}`, { method: 'DELETE' });
       setError('');
       await load();
     } catch (err) {
-      setError(err.message || 'Suppression impossible');
+      setError(err.message || t('common.deleteError'));
     }
   };
 
@@ -185,15 +187,15 @@ export default function MenuManager() {
   const saveProduct = async () => {
     const price = Number(String(productForm.price).replace(',', '.'));
     if (!productForm.name.trim()) {
-      setFormError('Le nom du plat est requis.');
+      setFormError(t('menu.requiredName'));
       return;
     }
     if (!productForm.categoryId) {
-      setFormError('Choisissez une catégorie.');
+      setFormError(t('menu.requiredCategory'));
       return;
     }
     if (!Number.isFinite(price) || price < 0) {
-      setFormError('Le prix doit être un nombre positif.');
+      setFormError(t('menu.invalidPrice'));
       return;
     }
     const options = productForm.options
@@ -227,27 +229,27 @@ export default function MenuManager() {
       setProductModal(null);
       await load();
     } catch (err) {
-      setFormError(err.message || 'Enregistrement impossible');
+      setFormError(err.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteProduct = async (product) => {
-    if (!window.confirm(`Supprimer le plat « ${product.name} » ?`)) return;
+    if (!window.confirm(t('menu.confirmDeleteDish', { name: product.name }))) return;
     try {
       await api(`/api/menu/products/${product.id}`, { method: 'DELETE' });
       setError('');
       await load();
     } catch (err) {
-      setError(err.message || 'Suppression impossible');
+      setError(err.message || t('common.deleteError'));
     }
   };
 
   return (
     <StaffLayout
-      title="Menu"
-      subtitle={canEdit ? 'Plats, prix, options et disponibilités' : 'Disponibilités des plats'}
+      title={t('menu.title')}
+      subtitle={canEdit ? t('menu.subtitleEdit') : t('menu.subtitleToggle')}
       wide
     >
       {error && (
@@ -259,24 +261,24 @@ export default function MenuManager() {
       {canEdit && (
         <div className="mb-4 flex flex-wrap gap-2">
           <Button onClick={() => openCreateProduct()}>
-            Ajouter un plat
+            {t('menu.addDish')}
           </Button>
           <Button variant="secondary" onClick={openCreateCategory}>
-            Nouvelle catégorie
+            {t('menu.newCategory')}
           </Button>
         </div>
       )}
 
       {loading ? (
-        <Spinner label="Chargement du menu…" className="min-h-[40vh]" />
+        <Spinner label={t('menu.loading')} className="min-h-[40vh]" />
       ) : menu.length === 0 ? (
         <EmptyState
           icon="◇"
-          title="Votre menu est vide"
-          text="Créez une première catégorie puis ajoutez vos plats."
+          title={t('menu.emptyTitle')}
+          text={t('menu.emptyText')}
           action={
             canEdit ? (
-              <Button onClick={openCreateCategory}>Créer une catégorie</Button>
+              <Button onClick={openCreateCategory}>{t('menu.createCategory')}</Button>
             ) : undefined
           }
         />
@@ -288,7 +290,7 @@ export default function MenuManager() {
                 <div>
                   <h2 className="font-display text-xl font-bold text-ink">{category.name}</h2>
                   <p className="text-[11px] text-muted">
-                    {category.products.length} plat{category.products.length > 1 ? 's' : ''}
+                    {category.products.length} {t('menu.dishes')}
                   </p>
                 </div>
                 {canEdit && (
@@ -298,21 +300,21 @@ export default function MenuManager() {
                       variant="ghost"
                       onClick={() => openCreateProduct(category.id)}
                     >
-                      + Plat
+                      {t('menu.addDish')}
                     </Button>
                     <Button
                       size="sm"
                       variant="secondary"
                       onClick={() => openEditCategory(category)}
                     >
-                      Renommer
+                      {t('common.rename')}
                     </Button>
                     <Button
                       size="sm"
                       variant="danger"
                       onClick={() => deleteCategory(category)}
                     >
-                      Supprimer
+                      {t('common.delete')}
                     </Button>
                   </div>
                 )}
@@ -320,7 +322,7 @@ export default function MenuManager() {
 
               {category.products.length === 0 ? (
                 <p className="px-4 py-6 text-center text-xs text-muted">
-                  Aucun plat dans cette catégorie.
+                  {t('menu.noDishes')}
                 </p>
               ) : (
                 <ul className="divide-y divide-line">
@@ -335,10 +337,10 @@ export default function MenuManager() {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="text-sm font-bold text-ink">{product.name}</p>
-                            {!product.available && <Badge tone="danger">Indisponible</Badge>}
+                            {!product.available && <Badge tone="danger">{t('menu.unavailable')}</Badge>}
                             {(product.options || []).length > 0 && (
                               <Badge tone="neutral">
-                                {(product.options || []).length} option(s)
+                                {(product.options || []).length} {t('menu.options')}
                               </Badge>
                             )}
                           </div>
@@ -356,11 +358,11 @@ export default function MenuManager() {
                         {canToggle && (
                           <div className="flex items-center gap-2 rounded-full border border-line bg-background px-3 py-1.5">
                             <span className="text-[11px] font-bold text-muted">
-                              {product.available ? 'Disponible' : 'Indisponible'}
+                              {product.available ? t('menu.available') : t('menu.unavailable')}
                             </span>
                             <Toggle
                               checked={Boolean(product.available)}
-                              label={`Disponibilité de ${product.name}`}
+                              label={t('menu.availabilityLabel', { name: product.name })}
                               onChange={() => toggleAvailability(product)}
                             />
                           </div>
@@ -368,10 +370,10 @@ export default function MenuManager() {
                         {canEdit && (
                           <>
                             <Button size="sm" variant="secondary" onClick={() => openEditProduct(product)}>
-                              Modifier
+                              {t('common.edit')}
                             </Button>
                             <Button size="sm" variant="danger" onClick={() => deleteProduct(product)}>
-                              Supprimer
+                              {t('common.delete')}
                             </Button>
                           </>
                         )}
@@ -388,21 +390,21 @@ export default function MenuManager() {
       <Modal
         open={Boolean(categoryModal)}
         onClose={() => setCategoryModal(null)}
-        title={categoryModal?.mode === 'edit' ? 'Renommer la catégorie' : 'Nouvelle catégorie'}
+        title={categoryModal?.mode === 'edit' ? t('menu.renameCategory') : t('menu.newCategory')}
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setCategoryModal(null)} disabled={saving}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button onClick={saveCategory} disabled={saving}>
-              {saving ? 'Enregistrement…' : 'Enregistrer'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         }
       >
         <div className="space-y-3">
-          <Field label="Nom de la catégorie" error={formError}>
+          <Field label={t('menu.categoryName')} error={formError}>
             <Input
               value={categoryForm.name}
               onChange={(event) => setCategoryForm({ name: event.target.value })}
@@ -416,15 +418,15 @@ export default function MenuManager() {
       <Modal
         open={Boolean(productModal)}
         onClose={() => setProductModal(null)}
-        title={productModal?.mode === 'edit' ? 'Modifier le plat' : 'Ajouter un plat'}
+        title={productModal?.mode === 'edit' ? t('menu.editDish') : t('menu.addDishTitle')}
         maxWidth="max-w-2xl"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setProductModal(null)} disabled={saving}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button onClick={saveProduct} disabled={saving}>
-              {saving ? 'Enregistrement…' : 'Enregistrer le plat'}
+              {saving ? t('common.saving') : t('menu.saveDish')}
             </Button>
           </div>
         }
@@ -435,7 +437,7 @@ export default function MenuManager() {
               {formError}
             </p>
           )}
-          <Field label="Nom du plat">
+          <Field label={t('menu.dishName')}>
             <Input
               value={productForm.name}
               onChange={(event) => setProductForm((prev) => ({ ...prev, name: event.target.value }))}
@@ -443,7 +445,7 @@ export default function MenuManager() {
               placeholder="Ex : Poulet braisé"
             />
           </Field>
-          <Field label="Description">
+          <Field label={t('menu.description')}>
             <Textarea
               value={productForm.description}
               onChange={(event) =>
@@ -454,7 +456,7 @@ export default function MenuManager() {
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={`Prix (${currency})`}>
+            <Field label={`${t('menu.price')} (${currency})`}>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -467,14 +469,14 @@ export default function MenuManager() {
                 placeholder="4500"
               />
             </Field>
-            <Field label="Catégorie">
+            <Field label={t('menu.category')}>
               <Select
                 value={productForm.categoryId}
                 onChange={(event) =>
                   setProductForm((prev) => ({ ...prev, categoryId: event.target.value }))
                 }
               >
-                <option value="">Choisir…</option>
+                <option value="">{t('menu.chooseCategory')}</option>
                 {menu.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -483,7 +485,7 @@ export default function MenuManager() {
               </Select>
             </Field>
           </div>
-          <Field label="URL de la photo" hint="Lien https vers une image (facultatif).">
+          <Field label={t('menu.photoUrl')} hint={t('menu.photoHint')}>
             <Input
               value={productForm.photoUrl}
               onChange={(event) =>
@@ -495,8 +497,8 @@ export default function MenuManager() {
           </Field>
           <div className="flex items-center justify-between rounded-card border border-line bg-background px-4 py-3">
             <div>
-              <p className="text-sm font-bold text-ink">Disponible à la commande</p>
-              <p className="text-[11px] text-muted">Un plat indisponible ne peut être ni commandé ni payé.</p>
+              <p className="text-sm font-bold text-ink">{t('menu.availableToOrder')}</p>
+              <p className="text-[11px] text-muted">{t('menu.unavailableHint')}</p>
             </div>
             <Toggle
               checked={productForm.available}
@@ -509,9 +511,9 @@ export default function MenuManager() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-muted">
-                  Options et suppléments
+                  {t('menu.optionsTitle')}
                 </p>
-                <p className="text-[11px] text-muted">Facultatif — le client pourra les cocher.</p>
+                <p className="text-[11px] text-muted">{t('menu.optionsHint')}</p>
               </div>
               <Button
                 size="sm"
@@ -520,19 +522,19 @@ export default function MenuManager() {
                   setProductForm((prev) => ({ ...prev, options: [...prev.options, emptyOption()] }))
                 }
               >
-                + Option
+                {t('menu.addOption')}
               </Button>
             </div>
             {productForm.options.length === 0 ? (
               <p className="mt-2 rounded-btn border border-dashed border-line px-3 py-4 text-center text-xs text-muted">
-                Aucune option pour ce plat.
+                {t('menu.noOptions')}
               </p>
             ) : (
               <div className="mt-2 space-y-2">
                 {productForm.options.map((option) => (
                   <div key={option.key} className="flex items-end gap-2">
                     <div className="flex-1">
-                      <Field label="Nom">
+                      <Field label={t('menu.optionName')}>
                         <Input
                           value={option.name}
                           onChange={(event) => updateOption(option.key, 'name', event.target.value)}
@@ -541,7 +543,7 @@ export default function MenuManager() {
                       </Field>
                     </div>
                     <div className="w-28">
-                      <Field label="Supplément">
+                      <Field label={t('menu.extra')}>
                         <Input
                           type="number"
                           min="0"
@@ -557,7 +559,7 @@ export default function MenuManager() {
                       onClick={() => removeOption(option.key)}
                       className="mb-1 text-danger"
                     >
-                      Retirer
+                      {t('menu.remove')}
                     </Button>
                   </div>
                 ))}

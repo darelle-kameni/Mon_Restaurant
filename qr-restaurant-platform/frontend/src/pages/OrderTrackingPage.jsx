@@ -8,6 +8,7 @@ import { isValidPhone, normalizePhone } from '../lib/phone';
 import PageTopBar from '../components/PageTopBar';
 import { Badge, Button, Card, Field, Input, Spinner } from '../components/ui';
 import { DEFAULT_THEME, ThemeScope } from '../theme/ThemeProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 
 const OPERATORS = [
   { id: 'mtn', label: 'MTN MoMo', color: '#FFCC00', text: '#1B1F33' },
@@ -15,67 +16,22 @@ const OPERATORS = [
 ];
 
 const STATUS_META = {
-  attente_caisse: {
-    label: 'En attente de paiement à la caisse',
-    title: 'Votre commande est enregistrée.',
-    text: 'Veuillez vous rendre à la caisse pour effectuer votre paiement. Présentez votre numéro de commande au caissier.',
-    tone: 'warning',
-  },
-  attente_mm: {
-    label: 'Paiement Mobile Money en cours',
-    title: 'Confirmez sur votre téléphone.',
-    text: 'Une demande de paiement a été envoyée. La commande partira en cuisine dès la confirmation.',
-    tone: 'warning',
-  },
-  echec: {
-    label: 'Paiement non abouti',
-    title: 'Le paiement n’a pas abouti.',
-    text: 'Votre commande est conservée. Réessayez le Mobile Money ou payez à la caisse.',
-    tone: 'danger',
-  },
-  paye: {
-    label: 'Payé',
-    title: 'Paiement confirmé.',
-    text: 'Votre commande est transmise à la cuisine.',
-    tone: 'success',
-  },
-  en_preparation: {
-    label: 'En préparation',
-    title: 'En cuisine.',
-    text: 'L’équipe prépare votre commande.',
-    tone: 'primary',
-  },
-  prete: {
-    label: 'Prête',
-    title: 'C’est prêt !',
-    text: 'Votre commande vous attend. Le personnel va la servir.',
-    tone: 'primary',
-  },
-  servie: {
-    label: 'Servie',
-    title: 'Bon appétit.',
-    text: 'Votre commande a été servie.',
-    tone: 'success',
-  },
-  cloturee: {
-    label: 'Clôturée',
-    title: 'Commande terminée.',
-    text: 'Merci de votre visite.',
-    tone: 'neutral',
-  },
-  annulee: {
-    label: 'Annulée',
-    title: 'Commande annulée.',
-    text: 'Contactez le personnel si vous avez une question.',
-    tone: 'danger',
-  },
+  attente_caisse: { tone: 'warning' },
+  attente_mm: { tone: 'warning' },
+  echec: { tone: 'danger' },
+  paye: { tone: 'success' },
+  en_preparation: { tone: 'primary' },
+  prete: { tone: 'primary' },
+  servie: { tone: 'success' },
+  cloturee: { tone: 'neutral' },
+  annulee: { tone: 'danger' },
 };
 
 const STEPS = [
-  { key: 'paye', label: 'Payé' },
-  { key: 'en_preparation', label: 'En préparation' },
-  { key: 'prete', label: 'Prête' },
-  { key: 'servie', label: 'Servie' },
+  { key: 'paye' },
+  { key: 'en_preparation' },
+  { key: 'prete' },
+  { key: 'servie' },
 ];
 
 function stepIndex(status) {
@@ -85,6 +41,7 @@ function stepIndex(status) {
 
 export default function OrderTrackingPage({ trackingToken }) {
   const cart = useCart();
+  const { t } = useTranslation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -101,11 +58,11 @@ export default function OrderTrackingPage({ trackingToken }) {
       setData(result);
       setError('');
     } catch (err) {
-      setError(err.message || 'Commande introuvable');
+      setError(err.message || t('orderTracking.notFound'));
     } finally {
       setLoading(false);
     }
-  }, [trackingToken]);
+  }, [trackingToken, t]);
 
   useEffect(() => {
     setLoading(true);
@@ -130,7 +87,7 @@ export default function OrderTrackingPage({ trackingToken }) {
 
   const retryMobile = async () => {
     if (!isValidPhone(phone)) {
-      setActionError('Entrez un numéro Mobile Money valide.');
+      setActionError(t('orderTracking.invalidPhone'));
       return;
     }
     setWorking(true);
@@ -143,7 +100,7 @@ export default function OrderTrackingPage({ trackingToken }) {
       });
       await load();
     } catch (err) {
-      setActionError(err.message || 'Impossible de relancer le paiement.');
+      setActionError(err.message || t('orderTracking.retryError'));
     } finally {
       setWorking(false);
     }
@@ -160,7 +117,7 @@ export default function OrderTrackingPage({ trackingToken }) {
       });
       await load();
     } catch (err) {
-      setActionError(err.message || 'Impossible de passer au paiement caisse.');
+      setActionError(err.message || t('orderTracking.switchError'));
     } finally {
       setWorking(false);
     }
@@ -169,8 +126,8 @@ export default function OrderTrackingPage({ trackingToken }) {
   if (loading && !data) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Suivi de commande" subtitle="Chargement…" backTo="/" />
-        <Spinner label="Retrouvons votre commande…" className="min-h-[50vh]" />
+        <PageTopBar title={t('orderTracking.title')} subtitle={t('orderTracking.loading')} backTo="/" />
+        <Spinner label={t('orderTracking.loadingLabel')} className="min-h-[50vh]" />
       </ThemeScope>
     );
   }
@@ -178,13 +135,13 @@ export default function OrderTrackingPage({ trackingToken }) {
   if (error && !data) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Commande introuvable" backTo="/" />
+        <PageTopBar title={t('orderTracking.notFound')} backTo="/" />
         <main className="mx-auto max-w-xl px-4 py-8 sm:px-6">
           <Card className="p-6 text-center">
-            <h2 className="font-display text-xl font-bold text-ink">Lien invalide ou expiré</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('orderTracking.invalidLink')}</h2>
             <p className="mt-2 text-sm text-muted">{error}</p>
             <Button as={Link} to="/" className="mt-5">
-              Retour à l’accueil
+              {t('orderTracking.backHome')}
             </Button>
           </Card>
         </main>
@@ -194,7 +151,8 @@ export default function OrderTrackingPage({ trackingToken }) {
 
   if (!data) return null;
   const { order, payment, history, restaurant } = data;
-  const meta = STATUS_META[order.status] || STATUS_META.attente_caisse;
+  const statusKey = STATUS_META[order.status] ? order.status : 'attente_caisse';
+  const meta = STATUS_META[statusKey];
   const currency = order.currency || restaurant?.currency || 'XOF';
   const currentStep = stepIndex(order.status);
   const paid = Boolean(order.paidAt);
@@ -205,8 +163,8 @@ export default function OrderTrackingPage({ trackingToken }) {
   return (
     <ThemeScope theme={theme} className="min-h-screen">
       <PageTopBar
-        title="Suivi de commande"
-        subtitle={`${restName} · Commande ${order.number}`}
+        title={t('orderTracking.title')}
+        subtitle={`${restName} · ${t('orderTracking.orderSubtitle', { number: order.number })}`}
         backTo={cart.tableToken ? `/menu/${cart.tableToken}` : '/'}
       />
       <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6">
@@ -214,17 +172,17 @@ export default function OrderTrackingPage({ trackingToken }) {
           <div className="flex flex-wrap items-start justify-between gap-3 p-5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={meta.tone}>{meta.label}</Badge>
-                <span className="text-xs text-muted">Table {order.tableNumber ?? '—'}</span>
+                <Badge tone={meta.tone}>{t(`orderTracking.statuses.${statusKey}.label`)}</Badge>
+                <span className="text-xs text-muted">{t('common.table')} {order.tableNumber ?? '—'}</span>
               </div>
               <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-ink">
-                {meta.title}
+                {t(`orderTracking.statuses.${statusKey}.title`)}
               </h2>
-              <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">{meta.text}</p>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">{t(`orderTracking.statuses.${statusKey}.text`)}</p>
               {order.status === 'attente_caisse' && (
                 <div className="mt-4 rounded-card border border-primary/20 bg-secondary/40 p-4">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">
-                    Numéro de commande à présenter
+                    {t('orderTracking.orderNumber')}
                   </p>
                   <p className="mt-1 font-display text-3xl font-bold text-ink">{order.number}</p>
                 </div>
@@ -236,7 +194,7 @@ export default function OrderTrackingPage({ trackingToken }) {
               )}
             </div>
             <div className="text-right">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Total</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{t('orderTracking.total')}</p>
               <p className="text-2xl font-extrabold text-ink">{formatPrice(order.total, currency)}</p>
             </div>
           </div>
@@ -244,14 +202,14 @@ export default function OrderTrackingPage({ trackingToken }) {
           {isPending && (
             <div className="flex items-center gap-3 border-t border-line bg-background px-5 py-3 text-xs text-muted">
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-primary" />
-              Mise à jour automatique en cours…
+              {t('orderTracking.autoUpdate')}
             </div>
           )}
         </Card>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Card className="p-5">
-            <h3 className="font-display text-lg font-bold text-ink">Votre commande</h3>
+            <h3 className="font-display text-lg font-bold text-ink">{t('orderTracking.yourOrder')}</h3>
             <ul className="mt-3 divide-y divide-line">
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-start justify-between gap-3 py-3">
@@ -264,7 +222,7 @@ export default function OrderTrackingPage({ trackingToken }) {
                         {item.options.map((option) => option.name).join(' · ')}
                       </p>
                     )}
-                    {item.notes && <p className="mt-0.5 text-[11px] italic text-muted">Note : {item.notes}</p>}
+                    {item.notes && <p className="mt-0.5 text-[11px] italic text-muted">{t('common.note')} : {item.notes}</p>}
                   </div>
                   <span className="shrink-0 text-sm font-extrabold text-ink">
                     {formatPrice(item.lineTotal, currency)}
@@ -274,29 +232,29 @@ export default function OrderTrackingPage({ trackingToken }) {
             </ul>
             <dl className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Sous-total</dt>
+                <dt className="text-muted">{t('orderTracking.subtotal')}</dt>
                 <dd className="font-semibold text-ink">{formatPrice(order.subtotal, currency)}</dd>
               </div>
               {order.tax > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Taxes</dt>
+                  <dt className="text-muted">{t('orderTracking.taxes')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(order.tax, currency)}</dd>
                 </div>
               )}
               {order.serviceFee > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Service</dt>
+                  <dt className="text-muted">{t('orderTracking.service')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(order.serviceFee, currency)}</dd>
                 </div>
               )}
               {order.paymentFee > 0 && (
                 <div className="flex justify-between gap-3">
-                  <dt className="text-muted">Frais Mobile Money</dt>
+                  <dt className="text-muted">{t('orderTracking.mobileFee')}</dt>
                   <dd className="font-semibold text-ink">{formatPrice(order.paymentFee, currency)}</dd>
                 </div>
               )}
               <div className="flex justify-between gap-3 border-t border-line pt-2">
-                <dt className="font-bold text-ink">Total</dt>
+                <dt className="font-bold text-ink">{t('orderTracking.total')}</dt>
                 <dd className="font-extrabold text-ink">{formatPrice(order.total, currency)}</dd>
               </div>
             </dl>
@@ -304,10 +262,10 @@ export default function OrderTrackingPage({ trackingToken }) {
 
           <div className="space-y-4">
             <Card className="p-5">
-              <h3 className="font-display text-lg font-bold text-ink">Avancement</h3>
+              <h3 className="font-display text-lg font-bold text-ink">{t('orderTracking.progress')}</h3>
               {currentStep < 0 ? (
                 <p className="mt-3 text-sm text-muted">
-                  {meta.text}
+                  {t(`orderTracking.statuses.${statusKey}.text`)}
                 </p>
               ) : (
                 <ol className="mt-4 space-y-4">
@@ -328,11 +286,11 @@ export default function OrderTrackingPage({ trackingToken }) {
                           {done ? '✓' : index + 1}
                         </span>
                         <span className={`text-sm ${active ? 'font-bold text-ink' : 'text-muted'}`}>
-                          {step.label}
+                          {t('orderTracking.steps.' + step.key)}
                         </span>
                         {active && isPending === false && (
                           <span className="ml-auto text-[10px] font-bold uppercase tracking-wide text-primary">
-                            en cours
+                            {t('orderTracking.inProgress')}
                           </span>
                         )}
                       </li>
@@ -342,21 +300,21 @@ export default function OrderTrackingPage({ trackingToken }) {
               )}
               {history?.length > 0 && (
                 <p className="mt-4 text-[11px] text-muted">
-                  Dernière mise à jour : {new Date(history[history.length - 1].createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  {t('orderTracking.lastUpdate')} : {new Date(history[history.length - 1].createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               )}
             </Card>
 
             {canSwitch && (
               <Card className="p-5">
-                <h3 className="font-display text-lg font-bold text-ink">Paiement</h3>
+                <h3 className="font-display text-lg font-bold text-ink">{t('orderTracking.payment')}</h3>
                 {order.status === 'echec' && (
                   <p className="mt-1 text-xs text-danger">
-                    Le paiement précédent n’a pas abouti. Choisissez une nouvelle tentative.
+                    {t('orderTracking.paymentFailed')}
                   </p>
                 )}
                 <div className="mt-3">
-                  <p className="text-xs font-bold uppercase tracking-wide text-muted">Mobile Money</p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted">{t('orderTracking.mobileMoney')}</p>
                   <div className="mt-2 flex gap-2">
                     {OPERATORS.map((item) => (
                       <button
@@ -379,7 +337,7 @@ export default function OrderTrackingPage({ trackingToken }) {
                       </button>
                     ))}
                   </div>
-                  <Field label="Numéro" className="mt-3">
+                  <Field label={t('orderTracking.phone')} className="mt-3">
                     <Input
                       type="tel"
                       inputMode="numeric"
@@ -394,7 +352,7 @@ export default function OrderTrackingPage({ trackingToken }) {
                     disabled={working}
                     onClick={retryMobile}
                   >
-                    {working ? 'Envoi…' : order.status === 'echec' ? 'Réessayer le paiement' : 'Payer par Mobile Money'}
+                    {working ? t('orderTracking.sending') : order.status === 'echec' ? t('orderTracking.retryPayment') : t('orderTracking.payMobile')}
                   </Button>
                   {order.status !== 'attente_caisse' && (
                     <Button
@@ -404,7 +362,7 @@ export default function OrderTrackingPage({ trackingToken }) {
                       disabled={working}
                       onClick={switchToCash}
                     >
-                      Payer plutôt à la caisse
+                      {t('orderTracking.payCounter')}
                     </Button>
                   )}
                 </div>
@@ -421,8 +379,8 @@ export default function OrderTrackingPage({ trackingToken }) {
         {paid && (
           <Card className="mt-4 flex flex-col items-center justify-between gap-3 p-5 sm:flex-row">
             <div>
-              <p className="text-sm font-bold text-ink">Votre reçu est disponible</p>
-              <p className="text-xs text-muted">Téléchargez-le ou imprimez-le depuis votre navigateur.</p>
+              <p className="text-sm font-bold text-ink">{t('orderTracking.receiptReady')}</p>
+              <p className="text-xs text-muted">{t('orderTracking.receiptHint')}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -433,11 +391,11 @@ export default function OrderTrackingPage({ trackingToken }) {
                 variant="secondary"
                 size="sm"
               >
-                Télécharger le reçu
+                {t('orderTracking.downloadReceipt')}
               </Button>
               {cart.tableToken && (
                 <Button as={Link} to={`/menu/${cart.tableToken}`} size="sm">
-                  Commander à nouveau
+                  {t('orderTracking.orderAgain')}
                 </Button>
               )}
             </div>

@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthProvider';
 import StaffLayout from '../components/StaffLayout';
 import { NdopBackdrop, NdopDivider } from '../components/Ndop';
 import { Badge } from '../components/ui';
-import { ROLE_LABELS } from '../lib/roles';
+import { useTranslation } from '../i18n/I18nProvider';
 import { formatToday } from '../lib/format';
 
 const ICONS = {
@@ -96,98 +96,39 @@ function CardIcon({ name }) {
 }
 
 const CARDS = [
-  {
-    to: '/staff/dashboard',
-    title: 'Tableau de bord',
-    description: 'Chiffre d’affaires, commandes, tables et paiements en temps réel.',
-    roles: ['manager'],
-    icon: 'dashboard',
-  },
-  {
-    to: '/staff/kitchen',
-    title: 'Écran cuisine',
-    description: 'Commandes payées, préparation, plats prêts et alertes.',
-    roles: ['manager', 'cook', 'server'],
-    icon: 'kitchen',
-  },
-  {
-    to: '/staff/cashier',
-    title: 'Caisse',
-    description: 'Commandes en attente de paiement et confirmations d’encaissement.',
-    roles: ['manager', 'cashier'],
-    icon: 'cashier',
-  },
-  {
-    to: '/staff/caisse',
-    title: 'Session de caisse',
-    description: 'Ouverture, clôture et mouvements du fonds de caisse.',
-    roles: ['manager', 'cashier'],
-    icon: 'session',
-  },
-  {
-    to: '/staff/paiement',
-    title: 'Paiement Mobile Money',
-    description: 'Identifiants marchands MTN MoMo et Orange Money.',
-    roles: ['manager'],
-    icon: 'payment',
-  },
-  {
-    to: '/staff/menu',
-    title: 'Menu',
-    description: 'Plats, prix, options et disponibilités en temps réel.',
-    roles: ['manager', 'cook'],
-    icon: 'menu',
-  },
-  {
-    to: '/staff/tables',
-    title: 'Tables & QR',
-    description: 'Zones, tables, QR codes à imprimer et états de salle.',
-    roles: ['manager', 'server', 'cashier'],
-    icon: 'tables',
-  },
-  {
-    to: '/staff/reports',
-    title: 'Rapports',
-    description: 'Ventes, encaissements, moyens de paiement et exports.',
-    roles: ['manager'],
-    icon: 'reports',
-  },
-  {
-    to: '/staff/appearance',
-    title: 'Apparence',
-    description: 'Couleurs, motifs ndop et identité de l’établissement.',
-    roles: ['manager'],
-    icon: 'appearance',
-  },
-  {
-    to: '/staff/staff',
-    title: 'Équipe',
-    description: 'Comptes du personnel, rôles et accès.',
-    roles: ['manager'],
-    icon: 'staff',
-  },
+  { key: 'dashboard', to: '/staff/dashboard', roles: ['manager'], icon: 'dashboard' },
+  { key: 'kitchen', to: '/staff/kitchen', roles: ['manager', 'cook', 'server'], icon: 'kitchen' },
+  { key: 'cashier', to: '/staff/cashier', roles: ['manager', 'cashier'], icon: 'cashier' },
+  { key: 'cashSession', to: '/staff/caisse', roles: ['manager', 'cashier'], icon: 'session' },
+  { key: 'payment', to: '/staff/paiement', roles: ['manager'], icon: 'payment' },
+  { key: 'menu', to: '/staff/menu', roles: ['manager', 'cook'], icon: 'menu' },
+  { key: 'tables', to: '/staff/tables', roles: ['manager', 'server', 'cashier'], icon: 'tables' },
+  { key: 'reports', to: '/staff/reports', roles: ['manager'], icon: 'reports' },
+  { key: 'appearance', to: '/staff/appearance', roles: ['manager'], icon: 'appearance' },
+  { key: 'staff', to: '/staff/staff', roles: ['manager'], icon: 'staff' },
 ];
 
 export default function StaffHome() {
   const { user, restaurant } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const cards = CARDS.filter((card) => card.roles.includes(user.role));
 
   return (
-    <StaffLayout title="Mon espace" subtitle={formatToday()} wide>
+    <StaffLayout title={t('staffHome.title')} subtitle={formatToday()} wide>
       <section className="relative overflow-hidden rounded-card bg-primary p-6 text-on-primary shadow-soft sm:p-8">
         <NdopBackdrop opacity={0.18} />
         <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-75">
-              {ROLE_LABELS[user.role] || user.role}
+              {t(`roles.${user.role}`) || user.role}
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold leading-tight sm:text-4xl">
-              Bonjour, {user.name || user.email.split('@')[0]}.
+              {t('staffHome.greeting', { name: user.name || user.email.split('@')[0] })}
             </h2>
             <p className="mt-2 max-w-lg text-sm opacity-80">
-              {restaurant?.name || 'Votre restaurant'} · devise {restaurant?.currency || 'XOF'}.
-              Les commandes n’arrivent en cuisine qu’après paiement confirmé.
+              {restaurant?.name || 'Votre restaurant'} · {t('staffHome.currency')}{' '}
+              {restaurant?.currency || 'XOF'}. {t('staffHome.subtitle')}
             </p>
           </div>
           <Badge tone="dark" className="w-fit border-on-primary/20 bg-primary/40 text-on-primary">
@@ -209,10 +150,14 @@ export default function StaffHome() {
             <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-on-primary">
               <CardIcon name={card.icon} />
             </span>
-            <h3 className="mt-4 font-display text-xl font-bold text-ink">{card.title}</h3>
-            <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">{card.description}</p>
+            <h3 className="mt-4 font-display text-xl font-bold text-ink">
+              {t(`staffHome.cards.${card.key}.title`)}
+            </h3>
+            <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">
+              {t(`staffHome.cards.${card.key}.description`)}
+            </p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">
-              Ouvrir <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
+              {t('common.open')} <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
             </span>
           </button>
         ))}

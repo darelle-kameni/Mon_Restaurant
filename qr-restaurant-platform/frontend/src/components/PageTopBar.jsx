@@ -1,7 +1,9 @@
 import { Link } from '../router';
 import { NdopBand } from './Ndop';
+import { useTranslation } from '../i18n/I18nProvider';
 
 export default function PageTopBar({ title, subtitle, backTo, onBack, left, right, restaurantName }) {
+  const { t } = useTranslation();
   const showBack = backTo || onBack;
   return (
     <div className="sticky top-0 z-30">
@@ -13,7 +15,7 @@ export default function PageTopBar({ title, subtitle, backTo, onBack, left, righ
               backTo ? (
                 <Link
                   to={backTo}
-                  aria-label="Retour"
+                  aria-label={t('common.back')}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lg font-bold text-ink transition-colors hover:border-primary"
                 >
                   ←
@@ -22,7 +24,7 @@ export default function PageTopBar({ title, subtitle, backTo, onBack, left, righ
                 <button
                   type="button"
                   onClick={onBack}
-                  aria-label="Retour"
+                  aria-label={t('common.back')}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-lg font-bold text-ink transition-colors hover:border-primary"
                 >
                   ←

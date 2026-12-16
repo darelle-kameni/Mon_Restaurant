@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import {
   Badge,
@@ -15,16 +16,16 @@ import {
 } from '../components/ui';
 
 const TABLE_STATUSES = [
-  { value: 'libre', label: 'Libre' },
-  { value: 'occupee', label: 'Occupée' },
-  { value: 'attente_paiement', label: 'Paiement en attente' },
-  { value: 'en_preparation', label: 'En préparation' },
-  { value: 'prete', label: 'Prête' },
-  { value: 'addition_demandee', label: 'Addition demandée' },
-  { value: 'a_nettoyer', label: 'À nettoyer' },
+  { value: 'libre', labelKey: 'tables.statuses.libre' },
+  { value: 'occupee', labelKey: 'tables.statuses.occupee' },
+  { value: 'attente_paiement', labelKey: 'tables.statuses.attente_paiement' },
+  { value: 'en_preparation', labelKey: 'tables.statuses.en_preparation' },
+  { value: 'prete', labelKey: 'tables.statuses.prete' },
+  { value: 'addition_demandee', labelKey: 'tables.statuses.addition_demandee' },
+  { value: 'a_nettoyer', labelKey: 'tables.statuses.a_nettoyer' },
 ];
 
-const STATUS_LABELS = Object.fromEntries(TABLE_STATUSES.map((item) => [item.value, item.label]));
+const STATUS_LABELS = Object.fromEntries(TABLE_STATUSES.map((item) => [item.value, item.labelKey]));
 
 function statusTone(status) {
   switch (status) {
@@ -44,6 +45,7 @@ function statusTone(status) {
 
 export default function TablesManager() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const canManage = user.role === 'manager';
   const canStatus = ['manager', 'server'].includes(user.role);
 
@@ -69,11 +71,11 @@ export default function TablesManager() {
       setZones(zonesData);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger les tables');
+      setError(err.message || t('tables.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -88,19 +90,19 @@ export default function TablesManager() {
       setZoneName('');
       await load();
     } catch (err) {
-      setError(err.message || 'Impossible d’ajouter la zone');
+      setError(err.message || t('common.createError'));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteZone = async (zone) => {
-    if (!window.confirm(`Supprimer la zone « ${zone.name} » ?`)) return;
+    if (!window.confirm(t('tables.confirmDeleteZone', { name: zone.name }))) return;
     try {
       await api(`/api/zones/${zone.id}`, { method: 'DELETE' });
       await load();
     } catch (err) {
-      setError(err.message || 'Suppression impossible');
+      setError(err.message || t('common.deleteError'));
     }
   };
 
@@ -108,7 +110,7 @@ export default function TablesManager() {
     event.preventDefault();
     const number = Number(tableForm.number);
     if (!Number.isInteger(number) || number < 1) {
-      setError('Le numéro de table doit être un entier positif.');
+      setError(t('tables.invalidNumber'));
       return;
     }
     setSaving(true);
@@ -126,7 +128,7 @@ export default function TablesManager() {
       });
       setCopied(false);
     } catch (err) {
-      setError(err.message || 'Impossible d’ajouter la table');
+      setError(err.message || t('common.createError'));
     } finally {
       setSaving(false);
     }
@@ -138,13 +140,13 @@ export default function TablesManager() {
       setQrState({ table, qrData: data.qrData, qrImage: data.qrImage });
       setCopied(false);
     } catch (err) {
-      setError(err.message || 'Impossible de générer le QR code');
+      setError(err.message || t('common.createError'));
     }
   };
 
   const regenerateQr = async () => {
     if (!qrState) return;
-    if (!window.confirm('Régénérer le QR code invalide l’ancien. Continuer ?')) return;
+    if (!window.confirm(t('tables.regenConfirm'))) return;
     setSaving(true);
     try {
       const data = await api(`/api/tables/${qrState.table.id}/qr`, { method: 'POST' });
@@ -152,7 +154,7 @@ export default function TablesManager() {
       setCopied(false);
       await load();
     } catch (err) {
-      setError(err.message || 'Régénération impossible');
+      setError(err.message || t('common.updateError'));
     } finally {
       setSaving(false);
     }
@@ -168,7 +170,7 @@ export default function TablesManager() {
         previous.map((item) => (item.id === table.id ? { ...item, status: updated.status } : item))
       );
     } catch (err) {
-      setError(err.message || 'Mise à jour du statut impossible');
+      setError(err.message || t('common.updateError'));
     }
   };
 
@@ -181,7 +183,7 @@ export default function TablesManager() {
     if (!editState) return;
     const number = Number(editForm.number);
     if (!Number.isInteger(number) || number < 1) {
-      setError('Numéro de table invalide.');
+      setError(t('tables.invalidNumber'));
       return;
     }
     setSaving(true);
@@ -193,19 +195,19 @@ export default function TablesManager() {
       setEditState(null);
       await load();
     } catch (err) {
-      setError(err.message || 'Modification impossible');
+      setError(err.message || t('common.updateError'));
     } finally {
       setSaving(false);
     }
   };
 
   const deleteTable = async (table) => {
-    if (!window.confirm(`Supprimer la table ${table.number} ?`)) return;
+    if (!window.confirm(t('tables.confirmDeleteTable', { number: table.number }))) return;
     try {
       await api(`/api/tables/${table.id}`, { method: 'DELETE' });
       await load();
     } catch (err) {
-      setError(err.message || 'Suppression impossible');
+      setError(err.message || t('common.deleteError'));
     }
   };
 
@@ -221,7 +223,7 @@ export default function TablesManager() {
   };
 
   return (
-    <StaffLayout title="Tables & QR" subtitle="Zones, tables, QR codes et états de salle" wide>
+    <StaffLayout title={t('tables.title')} subtitle={t('tables.subtitle')} wide>
       {error && (
         <p role="alert" className="mb-4 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
           {error}
@@ -231,7 +233,7 @@ export default function TablesManager() {
       {canManage && (
         <div className="mb-4 grid gap-4 lg:grid-cols-2">
           <Card className="p-4">
-            <h2 className="font-display text-xl font-bold text-ink">Zones</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('tables.zones')}</h2>
             <form onSubmit={addZone} className="mt-3 flex gap-2">
               <Input
                 value={zoneName}
@@ -240,12 +242,12 @@ export default function TablesManager() {
                 aria-label="Nom de la nouvelle zone"
               />
               <Button type="submit" disabled={saving || !zoneName.trim()}>
-                Ajouter
+                {t('tables.addZone')}
               </Button>
             </form>
             <ul className="mt-3 flex flex-wrap gap-2">
               {zones.length === 0 ? (
-                <li className="text-xs text-muted">Aucune zone pour l’instant.</li>
+                <li className="text-xs text-muted">{t('tables.noZones')}</li>
               ) : (
                 zones.map((zone) => (
                   <li
@@ -257,7 +259,7 @@ export default function TablesManager() {
                     <button
                       type="button"
                       onClick={() => deleteZone(zone)}
-                      aria-label={`Supprimer la zone ${zone.name}`}
+                      aria-label={`${t('tables.deleteZone')} ${zone.name}`}
                       className="text-danger hover:underline"
                     >
                       ×
@@ -269,9 +271,9 @@ export default function TablesManager() {
           </Card>
 
           <Card className="p-4">
-            <h2 className="font-display text-xl font-bold text-ink">Nouvelle table</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{t('tables.newTable')}</h2>
             <form onSubmit={addTable} className="mt-3 grid gap-3 sm:grid-cols-[110px_1fr_auto] sm:items-end">
-              <Field label="Numéro">
+              <Field label={t('tables.number')}>
                 <Input
                   type="number"
                   min="1"
@@ -283,14 +285,14 @@ export default function TablesManager() {
                   placeholder="9"
                 />
               </Field>
-              <Field label="Zone">
+              <Field label={t('tables.zone')}>
                 <Select
                   value={tableForm.zoneId}
                   onChange={(event) =>
                     setTableForm((previous) => ({ ...previous, zoneId: event.target.value }))
                   }
                 >
-                  <option value="">Sans zone</option>
+                  <option value="">{t('tables.noZone')}</option>
                   {zones.map((zone) => (
                     <option key={zone.id} value={zone.id}>
                       {zone.name}
@@ -299,7 +301,7 @@ export default function TablesManager() {
                 </Select>
               </Field>
               <Button type="submit" disabled={saving || !tableForm.number}>
-                Ajouter
+                {t('tables.addTable')}
               </Button>
             </form>
           </Card>
@@ -307,12 +309,12 @@ export default function TablesManager() {
       )}
 
       {loading ? (
-        <Spinner label="Chargement des tables…" className="min-h-[40vh]" />
+        <Spinner label={t('tables.loading')} className="min-h-[40vh]" />
       ) : tables.length === 0 ? (
         <EmptyState
           icon="◇"
-          title="Aucune table"
-          text={canManage ? 'Ajoutez votre première table pour générer son QR code.' : 'Le restaurant n’a pas encore de table configurée.'}
+          title={t('tables.noTables')}
+          text={canManage ? t('tables.noTablesText') : t('tables.noTablesReadonly')}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -323,10 +325,10 @@ export default function TablesManager() {
                   <p className="font-display text-3xl font-bold leading-none text-ink">
                     {table.number}
                   </p>
-                  <p className="mt-1 text-xs text-muted">{table.zone_name || 'Sans zone'}</p>
+                  <p className="mt-1 text-xs text-muted">{table.zone_name || t('tables.noZone')}</p>
                 </div>
                 <Badge tone={statusTone(table.status)}>
-                  {STATUS_LABELS[table.status] || table.status}
+                  {STATUS_LABELS[table.status] ? t(STATUS_LABELS[table.status]) : table.status}
                 </Badge>
               </div>
               {canStatus && (
@@ -337,7 +339,7 @@ export default function TablesManager() {
                   >
                     {TABLE_STATUSES.map((status) => (
                       <option key={status.value} value={status.value}>
-                        {status.label}
+                        {t(status.labelKey)}
                       </option>
                     ))}
                   </Select>
@@ -346,13 +348,13 @@ export default function TablesManager() {
               {canManage && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" onClick={() => openQr(table)}>
-                    QR code
+                    {t('tables.qrCode')}
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => openEdit(table)}>
-                    Modifier
+                    {t('common.edit')}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => deleteTable(table)}>
-                    Supprimer
+                    {t('common.delete')}
                   </Button>
                 </div>
               )}
@@ -364,16 +366,16 @@ export default function TablesManager() {
       <Modal
         open={Boolean(qrState)}
         onClose={() => setQrState(null)}
-        title={`QR code · Table ${qrState?.table?.number ?? ''}`}
+        title={t('tables.qrTitle', { number: qrState?.table?.number ?? '' })}
         maxWidth="max-w-md"
         footer={
           qrState && canManage ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
               <Button variant="secondary" onClick={regenerateQr} disabled={saving}>
-                Régénérer
+                {t('tables.regenerate')}
               </Button>
               <Button as="a" href={qrState.qrImage} download={`qr-table-${qrState.table.number}.png`}>
-                Télécharger le QR
+                {t('tables.downloadQr')}
               </Button>
             </div>
           ) : undefined
@@ -387,15 +389,14 @@ export default function TablesManager() {
               className="h-64 w-64 rounded-card border border-line bg-white p-3"
             />
             <div className="w-full rounded-btn border border-line bg-background px-3 py-2 text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Lien de la table</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{t('tables.qrLink')}</p>
               <p className="mt-1 break-all text-[11px] text-ink">{qrState.qrData}</p>
             </div>
             <Button variant="secondary" size="sm" onClick={copyLink} className="w-full">
-              {copied ? 'Lien copié' : 'Copier le lien'}
+              {copied ? t('tables.copied') : t('tables.copyLink')}
             </Button>
             <p className="text-[11px] text-muted">
-              Imprimez ce QR et posez-le sur la table. Le client scanne, choisit et paie depuis son
-              téléphone.
+              {t('tables.qrHint')}
             </p>
           </div>
         )}
@@ -404,21 +405,21 @@ export default function TablesManager() {
       <Modal
         open={Boolean(editState)}
         onClose={() => setEditState(null)}
-        title="Modifier la table"
+        title={t('tables.editTable')}
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditState(null)} disabled={saving}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button onClick={saveTable} disabled={saving}>
-              {saving ? 'Enregistrement…' : 'Enregistrer'}
+              {saving ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         }
       >
         <div className="space-y-3">
-          <Field label="Numéro">
+          <Field label={t('tables.number')}>
             <Input
               type="number"
               min="1"
@@ -427,12 +428,12 @@ export default function TablesManager() {
               onChange={(event) => setEditForm((prev) => ({ ...prev, number: event.target.value }))}
             />
           </Field>
-          <Field label="Zone">
+          <Field label={t('tables.zone')}>
             <Select
               value={editForm.zoneId}
               onChange={(event) => setEditForm((prev) => ({ ...prev, zoneId: event.target.value }))}
             >
-              <option value="">Sans zone</option>
+              <option value="">{t('tables.noZone')}</option>
               {zones.map((zone) => (
                 <option key={zone.id} value={zone.id}>
                   {zone.name}

@@ -3,21 +3,23 @@ import { io } from 'socket.io-client';
 import { api } from '../lib/api';
 import { SOCKET_URL } from '../lib/config';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import { formatDateTime, formatPrice } from '../lib/format';
 import StaffLayout from '../components/StaffLayout';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Select, Spinner } from '../components/ui';
 
 const CASH_METHODS = [
-  { value: 'especes', label: 'Espèces' },
-  { value: 'mobile_money_manuel', label: 'Mobile Money (encaissé manuellement)' },
-  { value: 'carte', label: 'Carte bancaire' },
-  { value: 'autre', label: 'Autre' },
+  { value: 'especes', labelKey: 'cashier.methods.especes' },
+  { value: 'mobile_money_manuel', labelKey: 'cashier.methods.mobile_money_manuel' },
+  { value: 'carte', labelKey: 'cashier.methods.carte' },
+  { value: 'autre', labelKey: 'cashier.methods.autre' },
 ];
 
-const METHOD_LABELS = Object.fromEntries(CASH_METHODS.map((item) => [item.value, item.label]));
+const METHOD_LABELS = Object.fromEntries(CASH_METHODS.map((item) => [item.value, item.labelKey]));
 
 export default function CashierScreen() {
   const { token, restaurant } = useAuth();
+  const { t } = useTranslation();
   const currency = restaurant?.currency || 'XOF';
   const [orders, setOrders] = useState([]);
   const [history, setHistory] = useState([]);
@@ -38,11 +40,11 @@ export default function CashierScreen() {
       setOrders(data);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger les paiements en attente');
+      setError(err.message || t('cashier.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -128,12 +130,12 @@ export default function CashierScreen() {
 
   return (
     <StaffLayout
-      title="Caisse"
-      subtitle="Encaissements à confirmer après paiement réel"
+      title={t('cashier.title')}
+      subtitle={t('cashier.subtitle')}
       wide
       actions={
         <Badge tone={connected ? 'success' : 'warning'} className="hidden sm:inline-flex">
-          {connected ? 'En ligne' : 'Reconnexion'}
+          {connected ? t('common.online') : t('common.reconnecting')}
         </Badge>
       }
     >
@@ -162,7 +164,7 @@ export default function CashierScreen() {
               : 'border-line bg-surface text-ink hover:border-primary'
           }`}
         >
-          À encaisser ({orders.length})
+          {t('cashier.toCollect')} ({orders.length})
         </button>
         <button
           type="button"
@@ -177,18 +179,18 @@ export default function CashierScreen() {
               : 'border-line bg-surface text-ink hover:border-primary'
           }`}
         >
-          Historique
+          {t('cashier.history')}
         </button>
       </div>
 
       {tab === 'pending' ? (
         loading && orders.length === 0 ? (
-          <Spinner label="Chargement des paiements…" className="min-h-[40vh]" />
+          <Spinner label={t('cashier.loading')} className="min-h-[40vh]" />
         ) : orders.length === 0 ? (
           <EmptyState
             icon="◇"
-            title="Aucun paiement en attente"
-            text="Les commandes choisissant le paiement à la caisse apparaissent ici après leur enregistrement par le client."
+            title={t('cashier.noPending')}
+            text={t('cashier.noPendingText')}
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -200,11 +202,11 @@ export default function CashierScreen() {
                       {order.number}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
-                      Table {order.tableNumber ?? '—'} · {formatDateTime(order.createdAt)}
+                      {t('common.table')} {order.tableNumber ?? '—'} · {formatDateTime(order.createdAt)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">À encaisser</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">{t('cashier.toCollectLabel')}</p>
                     <p className="text-xl font-extrabold text-ink">
                       {formatPrice(order.total, order.currency)}
                     </p>
@@ -222,7 +224,7 @@ export default function CashierScreen() {
                           </span>
                         )}
                         {item.notes && (
-                          <span className="block text-[11px] italic text-muted">Note : {item.notes}</span>
+                          <span className="block text-[11px] italic text-muted">{t('common.note')} : {item.notes}</span>
                         )}
                       </span>
                       <span className="shrink-0 text-xs font-semibold text-muted">
@@ -232,7 +234,7 @@ export default function CashierScreen() {
                   ))}
                 </ul>
                 <Button className="mt-4 w-full" onClick={() => openConfirm(order)}>
-                  Encaisser {formatPrice(order.total, order.currency)}
+                  {t('cashier.collect', { amount: formatPrice(order.total, order.currency) })}
                 </Button>
               </Card>
             ))}
@@ -241,8 +243,8 @@ export default function CashierScreen() {
       ) : history.length === 0 ? (
         <EmptyState
           icon="◇"
-          title="Aucun encaissement enregistré"
-          text="Les paiements confirmés à la caisse apparaîtront ici."
+          title={t('cashier.noHistory')}
+          text={t('cashier.noHistoryText')}
         />
       ) : (
         <Card className="overflow-hidden">
@@ -251,10 +253,10 @@ export default function CashierScreen() {
               <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-ink">
-                    {entry.orderNumber} · Table {entry.tableNumber ?? '—'}
+                    {entry.orderNumber} · {t('common.table')} {entry.tableNumber ?? '—'}
                   </p>
                   <p className="text-[11px] text-muted">
-                    {formatDateTime(entry.confirmedAt)} · {METHOD_LABELS[entry.cashMethod] || entry.cashMethod}
+                    {formatDateTime(entry.confirmedAt)} · {METHOD_LABELS[entry.cashMethod] ? t(METHOD_LABELS[entry.cashMethod]) : entry.cashMethod}
                     {entry.reference ? ` · Réf. ${entry.reference}` : ''}
                     {entry.cashierName ? ` · ${entry.cashierName}` : ''}
                   </p>
@@ -263,7 +265,7 @@ export default function CashierScreen() {
                   <p className="text-sm font-extrabold text-ink">
                     {formatPrice(entry.amount, currency)}
                   </p>
-                  <Badge tone="success">Confirmé</Badge>
+                  <Badge tone="success">{t('cashier.confirmed')}</Badge>
                 </div>
               </li>
             ))}
@@ -274,14 +276,14 @@ export default function CashierScreen() {
       <Modal
         open={Boolean(activeOrder)}
         onClose={() => setActiveOrder(null)}
-        title="Confirmer l’encaissement"
+        title={t('cashier.confirmTitle')}
         footer={
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => setActiveOrder(null)} disabled={submitting}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button onClick={confirm} disabled={submitting}>
-              {submitting ? 'Confirmation…' : 'Confirmer le paiement'}
+              {submitting ? t('cashier.confirming') : t('cashier.confirmButton')}
             </Button>
           </div>
         }
@@ -291,12 +293,12 @@ export default function CashierScreen() {
             <div className="rounded-card border border-line bg-background p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs text-muted">Commande</p>
+                  <p className="text-xs text-muted">{t('cashier.orderLabel')}</p>
                   <p className="font-display text-xl font-bold text-ink">{activeOrder.number}</p>
-                  <p className="text-xs text-muted">Table {activeOrder.tableNumber ?? '—'}</p>
+                  <p className="text-xs text-muted">{t('common.table')} {activeOrder.tableNumber ?? '—'}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted">Montant à encaisser</p>
+                  <p className="text-xs text-muted">{t('cashier.amountLabel')}</p>
                   <p className="text-2xl font-extrabold text-ink">
                     {formatPrice(activeOrder.total, activeOrder.currency)}
                   </p>
@@ -304,20 +306,18 @@ export default function CashierScreen() {
               </div>
             </div>
             <p className="text-xs leading-relaxed text-muted">
-              Confirmez uniquement après avoir réellement encaissé le montant. La confirmation
-              enregistre votre identité, la date et le moyen d’encaissement, puis envoie la
-              commande en cuisine une seule fois.
+              {t('cashier.confirmHint')}
             </p>
-            <Field label="Moyen d’encaissement">
+            <Field label={t('cashier.method')}>
               <Select value={method} onChange={(event) => setMethod(event.target.value)}>
                 {CASH_METHODS.map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.labelKey)}
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Référence (facultatif)" hint="Numéro de reçu, transaction ou note de caisse.">
+            <Field label={t('cashier.reference')} hint={t('cashier.referenceHint')}>
               <Input
                 value={reference}
                 onChange={(event) => setReference(event.target.value)}

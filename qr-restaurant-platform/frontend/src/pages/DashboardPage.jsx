@@ -4,19 +4,20 @@ import { api } from '../lib/api';
 import { SOCKET_URL } from '../lib/config';
 import { useAuth } from '../auth/AuthProvider';
 import { formatDateTime, formatPrice } from '../lib/format';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import { Badge, Card, EmptyState, Spinner } from '../components/ui';
 
-const STATUS_META = {
-  paye: { label: 'Payée', tone: 'primary' },
-  attente_caisse: { label: 'Attente caisse', tone: 'warning' },
-  attente_mm: { label: 'Attente Mobile Money', tone: 'warning' },
-  en_preparation: { label: 'En préparation', tone: 'primary' },
-  prete: { label: 'Prête', tone: 'success' },
-  servie: { label: 'Servie', tone: 'neutral' },
-  cloturee: { label: 'Clôturée', tone: 'neutral' },
-  echec: { label: 'Échec', tone: 'danger' },
-  annulee: { label: 'Annulée', tone: 'danger' },
+const STATUS_TONES = {
+  paye: 'primary',
+  attente_caisse: 'warning',
+  attente_mm: 'warning',
+  en_preparation: 'primary',
+  prete: 'success',
+  servie: 'neutral',
+  cloturee: 'neutral',
+  echec: 'danger',
+  annulee: 'danger',
 };
 
 const TONE_TEXT = {
@@ -41,6 +42,7 @@ function StatCard({ label, value, sub, tone = 'ink', icon }) {
 
 export default function DashboardPage() {
   const { token, restaurant } = useAuth();
+  const { t } = useTranslation();
   const currency = restaurant?.currency || 'XOF';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -53,11 +55,11 @@ export default function DashboardPage() {
       setData(summary);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger le tableau de bord');
+      setError(err.message || t('dashboard.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -89,12 +91,12 @@ export default function DashboardPage() {
 
   return (
     <StaffLayout
-      title="Tableau de bord"
-      subtitle="Activité du restaurant en temps réel"
+      title={t('dashboard.title')}
+      subtitle={t('dashboard.subtitle')}
       wide
       actions={
         <Badge tone={connected ? 'success' : 'warning'} className="hidden sm:inline-flex">
-          {connected ? 'En direct' : 'Reconnexion'}
+          {connected ? t('common.online') : t('common.reconnecting')}
         </Badge>
       }
     >
@@ -105,15 +107,15 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <Spinner label="Chargement du tableau de bord…" className="min-h-[50vh]" />
+        <Spinner label={t('common.loading')} className="min-h-[50vh]" />
       ) : !data ? (
-        <EmptyState icon="◇" title="Aucune donnée" text="Impossible de charger les indicateurs." />
+        <EmptyState icon="◇" title={t('dashboard.noData')} text={t('dashboard.noDataText')} />
       ) : (
         <>
           {/* Bandeau chiffre d'affaires du jour */}
           <section className="relative overflow-hidden rounded-card bg-primary p-6 text-on-primary shadow-soft sm:p-7">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-75">
-              Chiffre d'affaires du jour
+              {t('dashboard.revenueLabel')}
             </p>
             <p className="mt-2 font-display text-4xl font-bold leading-none sm:text-5xl">
               {formatPrice(data.today.revenue, currency)}
@@ -121,64 +123,72 @@ export default function DashboardPage() {
             <div className="mt-4 flex flex-wrap gap-6 text-sm">
               <span>
                 <span className="font-bold">{data.today.ordersCount}</span>{' '}
-                <span className="opacity-80">commande(s) payée(s)</span>
+                <span className="opacity-80">{t('dashboard.ordersPaid')}</span>
               </span>
               <span>
                 <span className="font-bold">{formatPrice(data.today.averageTicket, currency)}</span>{' '}
-                <span className="opacity-80">panier moyen</span>
+                <span className="opacity-80">{t('dashboard.averageTicket')}</span>
               </span>
             </div>
           </section>
 
           {/* Indicateurs de cuisine */}
           <h2 className="mt-6 mb-3 text-xs font-bold uppercase tracking-wide text-muted">
-            En cuisine
+            {t('dashboard.kitchenSection')}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="À préparer" value={data.kitchen.toPrepare} tone="ink" icon="🕐" />
-            <StatCard label="En préparation" value={data.kitchen.inPreparation} tone="primary" icon="👨‍🍳" />
-            <StatCard label="Prêtes" value={data.kitchen.ready} tone="success" icon="✅" />
+            <StatCard label={t('dashboard.toPrepare')} value={data.kitchen.toPrepare} tone="ink" icon="🕐" />
+            <StatCard label={t('dashboard.inPreparation')} value={data.kitchen.inPreparation} tone="primary" icon="👨‍🍳" />
+            <StatCard label={t('dashboard.ready')} value={data.kitchen.ready} tone="success" icon="✅" />
             <StatCard
-              label="Servies (aujourd'hui)"
+              label={t('dashboard.servedToday')}
               value={data.kitchen.served}
               tone="ink"
               icon="🍽️"
-              sub={`${totalActive} active(s)`}
+              sub={`${totalActive} ${t('dashboard.active')}`}
             />
           </div>
 
           {/* Paiements + tables */}
           <h2 className="mt-6 mb-3 text-xs font-bold uppercase tracking-wide text-muted">
-            Paiements & salle
+            {t('dashboard.paymentsSection')}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              label="En attente de paiement"
+              label={t('dashboard.pendingPayment')}
               value={data.pending.total}
               tone={data.pending.total > 0 ? 'primary' : 'ink'}
               icon="💳"
               sub={
                 data.pending.total > 0
-                  ? `${data.pending.cash} caisse · ${data.pending.mobileMoney} Mobile Money`
-                  : 'Aucun paiement en attente'
+                  ? t('dashboard.pendingDetail', {
+                      cash: data.pending.cash,
+                      mobileMoney: data.pending.mobileMoney,
+                    })
+                  : t('dashboard.noPending')
               }
             />
             <StatCard
-              label="Tables occupées"
+              label={t('dashboard.occupiedTables')}
               value={data.tables.occupied}
               tone={data.tables.occupied > 0 ? 'primary' : 'ink'}
               icon="🪑"
-              sub={`${data.tables.free} libre(s) sur ${data.tables.total}`}
+              sub={t('dashboard.tablesDetail', {
+                free: data.tables.free,
+                total: data.tables.total,
+              })}
             />
             <StatCard
-              label="Session de caisse"
-              value={data.cashSession.open ? 'Ouverte' : 'Fermée'}
+              label={t('dashboard.cashSession')}
+              value={data.cashSession.open ? t('dashboard.cashSessionOpen') : t('dashboard.cashSessionClosed')}
               tone={data.cashSession.open ? 'success' : 'ink'}
               icon="🔒"
               sub={
                 data.cashSession.open
-                  ? `Solde attendu ${formatPrice(data.cashSession.expected, currency)}`
-                  : 'Aucune session ouverte'
+                  ? t('dashboard.cashSessionExpected', {
+                      amount: formatPrice(data.cashSession.expected, currency),
+                    })
+                  : t('dashboard.cashSessionNone')
               }
             />
           </div>
@@ -187,14 +197,14 @@ export default function DashboardPage() {
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
             <Card className="overflow-hidden">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-sm font-bold text-ink">Dernières commandes</h3>
+                <h3 className="text-sm font-bold text-ink">{t('dashboard.recentOrders')}</h3>
               </div>
               {data.recentOrders.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted">Aucune commande pour l'instant.</p>
+                <p className="px-4 py-6 text-sm text-muted">{t('dashboard.noOrders')}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {data.recentOrders.map((order) => {
-                    const meta = STATUS_META[order.status] || { label: order.status, tone: 'neutral' };
+                    const tone = STATUS_TONES[order.status] || 'neutral';
                     return (
                       <li key={order.id} className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
@@ -208,7 +218,7 @@ export default function DashboardPage() {
                           <span className="text-sm font-semibold text-ink">
                             {formatPrice(order.total, order.currency)}
                           </span>
-                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                          <Badge tone={tone}>{t(`dashboard.status.${order.status}`)}</Badge>
                         </div>
                       </li>
                     );
@@ -219,10 +229,10 @@ export default function DashboardPage() {
 
             <Card className="overflow-hidden">
               <div className="border-b border-line px-4 py-3">
-                <h3 className="text-sm font-bold text-ink">Top produits du jour</h3>
+                <h3 className="text-sm font-bold text-ink">{t('dashboard.topProducts')}</h3>
               </div>
               {data.topProducts.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-muted">Aucune vente aujourd'hui.</p>
+                <p className="px-4 py-6 text-sm text-muted">{t('dashboard.noSales')}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {data.topProducts.map((product, index) => (

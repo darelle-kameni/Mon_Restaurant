@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from '../router';
 import { useAuth } from '../auth/AuthProvider';
 import { useTheme } from '../theme/ThemeProvider';
-import { ROLE_LABELS } from '../lib/roles';
+import { useTranslation } from '../i18n/I18nProvider';
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
 import { NdopBand, NdopEmblem } from './Ndop';
 import { Button } from './ui';
 
 export default function StaffLayout({ title, subtitle, backTo = '/staff', actions, children, wide = false }) {
   const { user, restaurant, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { applyTheme } = useTheme();
 
@@ -45,9 +47,10 @@ export default function StaffLayout({ title, subtitle, backTo = '/staff', action
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {actions}
+            <LanguageSwitcher className="hidden sm:inline-flex" />
             <div className="hidden text-right md:block">
               <p className="text-xs font-bold text-ink">{user?.name || user?.email}</p>
-              <p className="text-[10px] text-muted">{ROLE_LABELS[user?.role] || user?.role}</p>
+              <p className="text-[10px] text-muted">{t(`roles.${user?.role}`) || user?.role}</p>
             </div>
             <Button
               variant="secondary"
@@ -57,7 +60,7 @@ export default function StaffLayout({ title, subtitle, backTo = '/staff', action
                 navigate('/login');
               }}
             >
-              Déconnexion
+              {t('common.logout')}
             </Button>
           </div>
         </div>

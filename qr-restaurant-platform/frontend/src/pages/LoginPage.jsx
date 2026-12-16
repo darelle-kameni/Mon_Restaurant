@@ -5,17 +5,20 @@ import { useAuth } from '../auth/AuthProvider';
 import { Button, Field, Input } from '../components/ui';
 import { NdopBackdrop, NdopBand, NdopDivider, NdopEmblem } from '../components/Ndop';
 import { DEFAULT_THEME, ThemeScope } from '../theme/ThemeProvider';
+import { useTranslation } from '../i18n/I18nProvider';
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Gérant', email: 'gerant@ndop.local', password: 'Gerant1234!' },
-  { label: 'Cuisinier', email: 'cuisine@ndop.local', password: 'Cuisine1234!' },
-  { label: 'Caissier', email: 'caisse@ndop.local', password: 'Caisse1234!' },
-  { label: 'Serveur', email: 'service@ndop.local', password: 'Service1234!' },
-  { label: 'Admin plateforme', email: 'admin@ndop.local', password: 'Admin1234!' },
+  { role: 'manager', email: 'gerant@ndop.local', password: 'Gerant1234!' },
+  { role: 'cook', email: 'cuisine@ndop.local', password: 'Cuisine1234!' },
+  { role: 'cashier', email: 'caisse@ndop.local', password: 'Caisse1234!' },
+  { role: 'server', email: 'service@ndop.local', password: 'Service1234!' },
+  { role: 'admin', email: 'admin@ndop.local', password: 'Admin1234!' },
 ];
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +38,7 @@ export default function LoginPage() {
       login(data.token);
       navigate(data.user.role === 'admin' ? '/admin' : '/staff', { replace: true });
     } catch (err) {
-      setError(err.message || 'Connexion impossible');
+      setError(err.message || t('login.error'));
     } finally {
       setLoading(false);
     }
@@ -54,18 +57,17 @@ export default function LoginPage() {
           </Link>
           <div className="relative">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] opacity-75">
-              Espace professionnel
+              {t('login.proEyebrow')}
             </p>
             <h1 className="mt-3 max-w-md font-display text-4xl font-bold leading-tight">
-              Le service, sous contrôle.
+              {t('login.proTitle')}
             </h1>
             <p className="mt-4 max-w-md text-sm leading-relaxed opacity-80">
-              Suivez les commandes payées, encaissez à la caisse et pilotez votre menu en temps
-              réel.
+              {t('login.proText')}
             </p>
           </div>
           <p className="relative text-[11px] opacity-70">
-            Ndop Table · indigo, écru et motifs bamiléké
+            {t('login.proFooter')}
           </p>
         </aside>
 
@@ -78,22 +80,23 @@ export default function LoginPage() {
               to="/"
               className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-muted hover:text-primary"
             >
-              <span aria-hidden="true">←</span> Retour
+              <span aria-hidden="true">←</span> {t('common.back')}
             </Link>
+            <LanguageSwitcher />
           </div>
 
           <div className="mx-auto my-auto w-full max-w-md py-8">
             <div className="flex items-center gap-3">
               <NdopEmblem size={40} className="text-primary lg:hidden" />
               <div>
-                <p className="eyebrow">Connexion</p>
-                <h1 className="mt-1 font-display text-2xl font-bold text-ink">Espace personnel</h1>
+                <p className="eyebrow">{t('login.eyebrow')}</p>
+                <h1 className="mt-1 font-display text-2xl font-bold text-ink">{t('login.title')}</h1>
               </div>
             </div>
-            <p className="mt-2 text-sm text-muted">Accédez à votre espace restaurant.</p>
+            <p className="mt-2 text-sm text-muted">{t('login.subtitle')}</p>
 
             <form onSubmit={submit} className="mt-6 space-y-4">
-              <Field label="Email">
+              <Field label={t('login.email')}>
                 <Input
                   type="email"
                   required
@@ -103,7 +106,7 @@ export default function LoginPage() {
                   autoComplete="email"
                 />
               </Field>
-              <Field label="Mot de passe">
+              <Field label={t('login.password')}>
                 <Input
                   type="password"
                   required
@@ -119,7 +122,7 @@ export default function LoginPage() {
                 </p>
               )}
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
-                {loading ? 'Connexion…' : 'Se connecter'}
+                {loading ? t('login.submitting') : t('login.submit')}
               </Button>
             </form>
 
@@ -128,10 +131,10 @@ export default function LoginPage() {
                 <NdopDivider className="my-6" />
                 <details className="rounded-card border border-line bg-surface p-4 text-sm">
                   <summary className="cursor-pointer font-bold text-ink">
-                    Comptes de démonstration
+                    {t('login.demoAccounts')}
                   </summary>
                   <p className="mt-2 text-xs text-muted">
-                    Jeu de données local : cliquez pour remplir le formulaire.
+                    {t('login.demoHint')}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {DEMO_ACCOUNTS.map((account) => (
@@ -145,7 +148,7 @@ export default function LoginPage() {
                         }}
                         className="min-h-[40px] rounded-full border border-line bg-background px-3 text-xs font-bold text-ink transition-colors hover:border-primary hover:text-primary"
                       >
-                        {account.label}
+                        {t(`roles.${account.role}`)}
                       </button>
                     ))}
                   </div>

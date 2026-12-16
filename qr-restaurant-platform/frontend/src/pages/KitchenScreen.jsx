@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { api } from '../lib/api';
 import { SOCKET_URL } from '../lib/config';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import { formatTime } from '../lib/format';
 import StaffLayout from '../components/StaffLayout';
 import { Badge, Button, Card, EmptyState, Spinner } from '../components/ui';
@@ -25,19 +26,20 @@ const TRANSITIONS = {
 };
 
 const ACTION_LABELS = {
-  en_preparation: 'Commencer la préparation',
-  prete: 'Marquer prête',
-  servie: 'Marquer servie',
+  en_preparation: 'kitchen.startPrep',
+  prete: 'kitchen.markReady',
+  servie: 'kitchen.markServed',
 };
 
 const COLUMNS = [
-  { status: 'paye', title: 'À préparer', description: 'Payées, pas encore commencées' },
-  { status: 'en_preparation', title: 'En préparation', description: 'En cours en cuisine' },
-  { status: 'prete', title: 'Prêtes', description: 'À servir en salle' },
+  { status: 'paye', titleKey: 'kitchen.columns.paye.title', descriptionKey: 'kitchen.columns.paye.description' },
+  { status: 'en_preparation', titleKey: 'kitchen.columns.en_preparation.title', descriptionKey: 'kitchen.columns.en_preparation.description' },
+  { status: 'prete', titleKey: 'kitchen.columns.prete.title', descriptionKey: 'kitchen.columns.prete.description' },
 ];
 
 export default function KitchenScreen() {
   const { token, user } = useAuth();
+  const { t } = useTranslation();
   const [orders, setOrders] = useState([]);
   const [recent, setRecent] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -101,11 +103,11 @@ export default function KitchenScreen() {
       setOrders(data);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger les commandes');
+      setError(err.message || t('kitchen.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const mergeOrder = useCallback((incoming) => {
     if (!incoming) return;
@@ -175,7 +177,7 @@ export default function KitchenScreen() {
       });
       mergeOrder(updated);
     } catch (err) {
-      setActionError(err.message || 'Mise à jour impossible');
+      setActionError(err.message || t('common.updateError'));
     } finally {
       setUpdating((previous) => {
         const next = { ...previous };
@@ -197,13 +199,13 @@ export default function KitchenScreen() {
 
   return (
     <StaffLayout
-      title="Écran cuisine"
-      subtitle={connected ? 'Temps réel connecté' : 'Connexion en cours…'}
+      title={t('kitchen.title')}
+      subtitle={connected ? t('kitchen.subtitleConnected') : t('kitchen.subtitleConnecting')}
       wide
       actions={
         <div className="flex items-center gap-2">
           <Badge tone={connected ? 'success' : 'warning'} className="hidden sm:inline-flex">
-            {connected ? 'En ligne' : 'Reconnexion'}
+            {connected ? t('common.online') : t('common.reconnecting')}
           </Badge>
           <Button
             variant="secondary"
@@ -218,7 +220,7 @@ export default function KitchenScreen() {
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${soundEnabled ? 'bg-success' : 'bg-muted'}`}
             />
-            Son {soundEnabled ? 'activé' : 'coupé'}
+            {t('kitchen.sound')} {soundEnabled ? t('kitchen.soundOn') : t('kitchen.soundOff')}
           </Button>
         </div>
       }
@@ -235,12 +237,12 @@ export default function KitchenScreen() {
       )}
 
       {loading && orders.length === 0 ? (
-        <Spinner label="Chargement des commandes…" className="min-h-[40vh]" />
+        <Spinner label={t('kitchen.loadingOrders')} className="min-h-[40vh]" />
       ) : orders.length === 0 ? (
         <EmptyState
           icon="◇"
-          title="Aucune commande en cours"
-          text="Les commandes payées apparaissent ici automatiquement, avec une alerte sonore."
+          title={t('kitchen.noOrders')}
+          text={t('kitchen.noOrdersText')}
         />
       ) : null}
 
@@ -253,8 +255,8 @@ export default function KitchenScreen() {
             <section key={column.status} className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-1">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-ink">{column.title}</h2>
-                  <p className="text-[11px] text-muted">{column.description}</p>
+                  <h2 className="font-display text-xl font-bold text-ink">{t(column.titleKey)}</h2>
+                  <p className="text-[11px] text-muted">{t(column.descriptionKey)}</p>
                 </div>
                 <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-on-secondary">
                   {columnOrders.length}
@@ -263,7 +265,7 @@ export default function KitchenScreen() {
 
               {columnOrders.length === 0 ? (
                 <div className="rounded-card border border-dashed border-line bg-surface/60 px-4 py-8 text-center text-xs text-muted">
-                  Aucune commande
+                  {t('kitchen.noOrdersColumn')}
                 </div>
               ) : (
                 columnOrders.map((order) => {
@@ -284,8 +286,8 @@ export default function KitchenScreen() {
                             {order.number}
                           </p>
                           <p className="mt-0.5 text-xs font-semibold text-muted">
-                            Table {order.tableNumber ?? '—'}
-                            {order.paidAt ? ` · payée à ${formatTime(order.paidAt)}` : ''}
+                            {t('common.table')} {order.tableNumber ?? '—'}
+                            {order.paidAt ? ` · ${t('kitchen.paidAt')} ${formatTime(order.paidAt)}` : ''}
                           </p>
                         </div>
                         <div className="text-right">
@@ -294,7 +296,7 @@ export default function KitchenScreen() {
                           </p>
                           {late && (
                             <p className="text-[10px] font-bold uppercase tracking-wide text-danger">
-                              En retard
+                              {t('kitchen.late')}
                             </p>
                           )}
                         </div>
@@ -327,7 +329,7 @@ export default function KitchenScreen() {
 
                       {order.notes && (
                         <p className="mt-3 rounded-btn border border-line bg-background px-3 py-2 text-xs text-ink">
-                          Note de commande : {order.notes}
+                          {t('kitchen.orderNote')} : {order.notes}
                         </p>
                       )}
 
@@ -342,15 +344,15 @@ export default function KitchenScreen() {
                               onClick={() => updateStatus(order.id, status)}
                               className="flex-1"
                             >
-                              {updating[order.id] ? 'Mise à jour…' : ACTION_LABELS[status]}
+                              {updating[order.id] ? t('kitchen.updating') : t(ACTION_LABELS[status])}
                             </Button>
                           ))}
                         </div>
                       ) : (
                         <p className="mt-4 text-[11px] font-medium text-muted">
                           {order.status === 'prete'
-                            ? 'Prête : le personnel de salle va servir.'
-                            : 'En attente de l’étape suivante.'}
+                            ? t('kitchen.readyNote')
+                            : t('kitchen.waitingNote')}
                         </p>
                       )}
                     </article>
@@ -364,12 +366,12 @@ export default function KitchenScreen() {
 
       {recent.length > 0 && (
         <Card className="mt-6 p-4">
-          <h3 className="text-sm font-bold text-ink">Dernières commandes terminées</h3>
+          <h3 className="text-sm font-bold text-ink">{t('kitchen.recentFinished')}</h3>
           <ul className="mt-2 divide-y divide-line">
             {recent.map((order) => (
               <li key={order.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                 <span className="font-bold text-ink">
-                  {order.number} · Table {order.tableNumber ?? '—'}
+                  {order.number} · {t('common.table')} {order.tableNumber ?? '—'}
                 </span>
                 <Badge tone={order.status === 'annulee' ? 'danger' : 'neutral'}>
                   {order.status}

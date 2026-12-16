@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/AuthProvider';
 import { formatDateTime } from '../lib/format';
-import { ROLE_LABELS } from '../lib/roles';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import {
   Badge,
@@ -17,15 +17,11 @@ import {
   Toggle,
 } from '../components/ui';
 
-const STAFF_ROLES = [
-  { value: 'manager', label: 'Gérant' },
-  { value: 'cook', label: 'Cuisinier' },
-  { value: 'server', label: 'Serveur' },
-  { value: 'cashier', label: 'Caissier' },
-];
+const STAFF_ROLES = ['manager', 'cook', 'server', 'cashier'];
 
 export default function StaffManager() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -40,11 +36,11 @@ export default function StaffManager() {
       setStaff(data);
       setError('');
     } catch (err) {
-      setError(err.message || 'Impossible de charger l’équipe');
+      setError(err.message || t('staff.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -58,11 +54,11 @@ export default function StaffManager() {
 
   const save = async () => {
     if (!form.email.trim() || !form.password) {
-      setFormError('Email et mot de passe sont requis.');
+      setFormError(t('staff.requiredError'));
       return;
     }
     if (form.password.length < 8) {
-      setFormError('Le mot de passe doit contenir au moins 8 caractères.');
+      setFormError(t('staff.lengthError'));
       return;
     }
     setSaving(true);
@@ -80,7 +76,7 @@ export default function StaffManager() {
       setModalOpen(false);
       await load();
     } catch (err) {
-      setFormError(err.message || 'Création impossible');
+      setFormError(err.message || t('common.createError'));
     } finally {
       setSaving(false);
     }
@@ -97,29 +93,29 @@ export default function StaffManager() {
       );
       setError('');
     } catch (err) {
-      setError(err.message || 'Mise à jour impossible');
+      setError(err.message || t('common.updateError'));
     }
   };
 
   return (
-    <StaffLayout title="Équipe" subtitle="Comptes du personnel et rôles" wide>
+    <StaffLayout title={t('staff.title')} subtitle={t('staff.subtitle')} wide>
       {error && (
         <p role="alert" className="mb-4 rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">
           {error}
         </p>
       )}
       <div className="mb-4">
-        <Button onClick={openCreate}>Ajouter un membre</Button>
+        <Button onClick={openCreate}>{t('staff.addMember')}</Button>
       </div>
 
       {loading ? (
-        <Spinner label="Chargement de l’équipe…" className="min-h-[40vh]" />
+        <Spinner label={t('staff.loading')} className="min-h-[40vh]" />
       ) : staff.length === 0 ? (
         <EmptyState
           icon="◇"
-          title="Aucun membre du personnel"
-          text="Créez des comptes pour la cuisine, la salle et la caisse."
-          action={<Button onClick={openCreate}>Ajouter un membre</Button>}
+          title={t('staff.emptyTitle')}
+          text={t('staff.emptyText')}
+          action={<Button onClick={openCreate}>{t('staff.addMember')}</Button>}
         />
       ) : (
         <Card className="overflow-hidden">
@@ -130,22 +126,22 @@ export default function StaffManager() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-sm font-bold text-ink">{member.name || member.email}</p>
                     <Badge tone={member.role === 'manager' ? 'primary' : 'neutral'}>
-                      {ROLE_LABELS[member.role] || member.role}
+                      {t('roles.' + member.role) || member.role}
                     </Badge>
-                    {!member.active && <Badge tone="danger">Désactivé</Badge>}
-                    {member.id === user.id && <Badge tone="success">Vous</Badge>}
+                    {!member.active && <Badge tone="danger">{t('common.disabled')}</Badge>}
+                    {member.id === user.id && <Badge tone="success">{t('common.you')}</Badge>}
                   </div>
                   <p className="mt-0.5 text-xs text-muted">{member.email}</p>
-                  <p className="text-[11px] text-muted">Ajouté le {formatDateTime(member.created_at)}</p>
+                  <p className="text-[11px] text-muted">{t('staff.addedOn')} {formatDateTime(member.created_at)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-semibold text-muted">
-                    {member.active ? 'Actif' : 'Inactif'}
+                    {member.active ? t('common.active') : t('common.inactive')}
                   </span>
                   <Toggle
                     checked={Boolean(member.active)}
                     disabled={member.id === user.id}
-                    label={`Activer ou désactiver ${member.email}`}
+                    label={t('staff.toggleLabel', { email: member.email })}
                     onChange={() => toggleActive(member)}
                   />
                 </div>
@@ -158,15 +154,15 @@ export default function StaffManager() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Nouveau membre"
+        title={t('staff.newMember')}
         maxWidth="max-w-md"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={saving}>
-              Annuler
+              {t('common.cancel')}
             </Button>
             <Button onClick={save} disabled={saving}>
-              {saving ? 'Création…' : 'Créer le compte'}
+              {saving ? t('staff.creating') : t('staff.createAccount')}
             </Button>
           </div>
         }
@@ -177,7 +173,7 @@ export default function StaffManager() {
               {formError}
             </p>
           )}
-          <Field label="Nom">
+          <Field label={t('staff.name')}>
             <Input
               value={form.name}
               onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
@@ -185,7 +181,7 @@ export default function StaffManager() {
               placeholder="Ex : Awa"
             />
           </Field>
-          <Field label="Email">
+          <Field label={t('staff.email')}>
             <Input
               type="email"
               value={form.email}
@@ -194,7 +190,7 @@ export default function StaffManager() {
               placeholder="prenom@restaurant.fr"
             />
           </Field>
-          <Field label="Mot de passe" hint="8 caractères minimum.">
+          <Field label={t('staff.password')} hint={t('staff.passwordHint')}>
             <Input
               type="password"
               value={form.password}
@@ -202,14 +198,14 @@ export default function StaffManager() {
               autoComplete="new-password"
             />
           </Field>
-          <Field label="Rôle">
+          <Field label={t('staff.role')}>
             <Select
               value={form.role}
               onChange={(event) => setForm((previous) => ({ ...previous, role: event.target.value }))}
             >
               {STAFF_ROLES.map((role) => (
-                <option key={role.value} value={role.value}>
-                  {role.label}
+                <option key={role} value={role}>
+                  {t('roles.' + role)}
                 </option>
               ))}
             </Select>

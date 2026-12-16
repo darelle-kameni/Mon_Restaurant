@@ -10,10 +10,12 @@ import PageTopBar from '../components/PageTopBar';
 import { NdopBackdrop, RestaurantMark } from '../components/Ndop';
 import { Button, EmptyState, Spinner } from '../components/ui';
 import { DEFAULT_THEME, ThemeScope } from '../theme/ThemeProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 
 export default function PublicMenuPage({ token }) {
   const navigate = useNavigate();
   const cart = useCart();
+  const { t } = useTranslation();
   const {
     setTableContext,
     items,
@@ -51,11 +53,11 @@ export default function PublicMenuPage({ token }) {
         settings: result.restaurant.settings,
       });
     } catch (err) {
-      setError(err.message || 'Menu introuvable');
+      setError(err.message || t('publicMenu.notFound'));
     } finally {
       setLoading(false);
     }
-  }, [token, setTableContext]);
+  }, [token, setTableContext, t]);
 
   useEffect(() => {
     load();
@@ -80,8 +82,8 @@ export default function PublicMenuPage({ token }) {
   if (loading && !data) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Chargement du menu" subtitle="Un instant…" backTo="/" />
-        <Spinner label="Préparation de la carte…" className="min-h-[50vh]" />
+        <PageTopBar title={t('publicMenu.loading')} subtitle={t('publicMenu.loadingSub')} backTo="/" />
+        <Spinner label={t('publicMenu.preparing')} className="min-h-[50vh]" />
       </ThemeScope>
     );
   }
@@ -89,17 +91,17 @@ export default function PublicMenuPage({ token }) {
   if (error && !data) {
     return (
       <ThemeScope theme={DEFAULT_THEME} className="min-h-screen">
-        <PageTopBar title="Menu introuvable" subtitle="Le QR code a peut-être changé" backTo="/" />
+        <PageTopBar title={t('publicMenu.notFound')} subtitle={t('publicMenu.notFoundSub')} backTo="/" />
         <main className="mx-auto max-w-xl px-4 py-8 sm:px-6">
           <EmptyState
             icon="◇"
-            title="Ce QR code n’est plus valide"
+            title={t('publicMenu.invalidQr')}
             text={error}
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                <Button onClick={load}>Réessayer</Button>
+                <Button onClick={load}>{t('publicMenu.retry')}</Button>
                 <Button as={Link} to="/scan" variant="secondary">
-                  Scanner un autre QR
+                  {t('publicMenu.scanOther')}
                 </Button>
               </div>
             }
@@ -124,19 +126,19 @@ export default function PublicMenuPage({ token }) {
       <PageTopBar
         left={<RestaurantMark logo={theme.logo} />}
         restaurantName={restaurant.name}
-        title={`Table ${table.number}`}
-        subtitle={table.zone ? `${table.zone} · Menu du restaurant` : 'Menu du restaurant'}
+        title={`${t('common.table')} ${table.number}`}
+        subtitle={table.zone ? `${table.zone} · ${t('publicMenu.restaurantMenu')}` : t('publicMenu.restaurantMenu')}
         right={
           <Link
             to="/cart"
-            aria-label="Voir le panier"
+            aria-label={t('landing.phoneCart')}
             className="relative flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs font-bold text-ink transition-colors hover:border-primary"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z" />
               <path d="M9 8V6a3 3 0 0 1 6 0v2" />
             </svg>
-            <span className="hidden sm:inline">Panier</span>
+            <span className="hidden sm:inline">{t('publicMenu.cart')}</span>
             {count > 0 && (
               <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary">
                 {count}
@@ -152,11 +154,11 @@ export default function PublicMenuPage({ token }) {
           <div className="relative flex items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] opacity-75">
-                Bienvenue à table
+                {t('publicMenu.welcome')}
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{restaurant.name}</h2>
               <p className="mt-1 max-w-md text-xs opacity-80 sm:text-sm">
-                Choisissez vos plats, ajoutez vos options et payez à la caisse ou par Mobile Money.
+                {t('publicMenu.chooseHint')}
               </p>
             </div>
             <span
@@ -172,13 +174,13 @@ export default function PublicMenuPage({ token }) {
           <div className="mt-6">
             <EmptyState
               icon="◇"
-              title="La carte est en préparation"
-              text="Le restaurant n’a pas encore publié de plats."
+              title={t('publicMenu.menuPreparing')}
+              text={t('publicMenu.menuPreparingText')}
             />
           </div>
         ) : (
           <>
-            <nav aria-label="Catégories" className="mt-4">
+            <nav aria-label={t('publicMenu.categories')} className="mt-4">
               <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                 {data.categories.map((item) => {
                   const active = item.id === category?.id;
@@ -205,19 +207,19 @@ export default function PublicMenuPage({ token }) {
               <section className="mt-5">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <p className="eyebrow">La carte</p>
+                    <p className="eyebrow">{t('publicMenu.theMenu')}</p>
                     <h2 className="mt-1 font-display text-2xl font-bold text-ink">{category.name}</h2>
                   </div>
                   <span className="pb-1 text-xs text-muted">
-                    {category.products.length} plat{category.products.length > 1 ? 's' : ''}
+                    {category.products.length} {t('publicMenu.dishes')}
                   </span>
                 </div>
                 {category.products.length === 0 ? (
                   <div className="mt-4">
                     <EmptyState
                       icon="◇"
-                      title="Aucun plat dans cette catégorie"
-                      text="Revenez plus tard ou choisissez une autre catégorie."
+                      title={t('publicMenu.noDishes')}
+                      text={t('publicMenu.noDishesText')}
                     />
                   </div>
                 ) : (
@@ -241,7 +243,7 @@ export default function PublicMenuPage({ token }) {
         )}
 
         <p className="mt-10 text-center text-[11px] text-muted">
-          Paiement à la caisse ou Mobile Money · reçu téléchargeable après paiement
+          {t('publicMenu.footer')}
         </p>
       </main>
 

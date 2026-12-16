@@ -2,16 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { formatPrice } from '../lib/format';
 import { useAuth } from '../auth/AuthProvider';
+import { useTranslation } from '../i18n/I18nProvider';
 import StaffLayout from '../components/StaffLayout';
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Select, Spinner } from '../components/ui';
 
 const MOVEMENT_TYPES = [
-  { value: 'entree', label: 'Entrée d’espèces', tone: 'success' },
-  { value: 'sortie', label: 'Sortie d’espèces', tone: 'danger' },
+  { value: 'entree', labelKey: 'cashSession.entry', tone: 'success' },
+  { value: 'sortie', labelKey: 'cashSession.exit', tone: 'danger' },
 ];
 
 export default function CashSessionPage() {
   const { token, restaurant } = useAuth();
+  const { t } = useTranslation();
   const currency = restaurant?.currency || 'XOF';
   const [session, setSession] = useState(null);
   const [movements, setMovements] = useState([]);
@@ -51,11 +53,11 @@ export default function CashSessionPage() {
         setMovements([]);
       }
     } catch (err) {
-      setError(err.message || 'Impossible de charger la caisse');
+      setError(err.message || t('cashSession.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load();
@@ -163,18 +165,18 @@ export default function CashSessionPage() {
 
   return (
     <StaffLayout
-      title="Session de caisse"
-      subtitle="Ouverture, clôture et mouvements du fonds de caisse"
+      title={t('cashSession.title')}
+      subtitle={t('cashSession.subtitle')}
       wide
       actions={
         <>
           {session ? (
             <Badge tone="success" className="hidden sm:inline-flex">
-              Session ouverte
+              {t('cashSession.sessionOpen')}
             </Badge>
           ) : (
             <Badge tone="warning" className="hidden sm:inline-flex">
-              Aucune session ouverte
+              {t('cashSession.noSession')}
             </Badge>
           )}
         </>
@@ -205,7 +207,7 @@ export default function CashSessionPage() {
               : 'border-line bg-surface text-ink hover:border-primary'
           }`}
         >
-          Session
+          {t('cashSession.session')}
         </button>
         <button
           type="button"
@@ -217,7 +219,7 @@ export default function CashSessionPage() {
               : 'border-line bg-surface text-ink hover:border-primary'
           }`}
         >
-          Mouvements ({movements.length})
+          {t('cashSession.movements')} ({movements.length})
         </button>
         <button
           type="button"
@@ -229,7 +231,7 @@ export default function CashSessionPage() {
               : 'border-line bg-surface text-ink hover:border-primary'
           }`}
         >
-          Résumé
+          {t('cashSession.summary')}
         </button>
       </div>
 
@@ -239,10 +241,10 @@ export default function CashSessionPage() {
             <>
               <Card className="p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
-                  Session en cours
+                  {t('cashSession.currentSession')}
                 </p>
                 <p className="text-sm text-muted">
-                  Ouverte le{' '}
+                  {t('cashSession.openedAt')}{' '}
                   {new Date(session.openedAt).toLocaleString('fr-FR', {
                     weekday: 'short',
                     day: '2-digit',
@@ -252,50 +254,50 @@ export default function CashSessionPage() {
                     minute: '2-digit',
                   })}
                 </p>
-                <p className="text-sm text-muted">Par {session.openedByName || session.openedBy}</p>
+                <p className="text-sm text-muted">{t('cashSession.by')} {session.openedByName || session.openedBy}</p>
                 <p className="mt-2 text-sm font-semibold text-ink">
-                  Fonds de départ : {formatPrice(session.openingFloat, currency)}
+                  {t('cashSession.openingFloat')} : {formatPrice(session.openingFloat, currency)}
                 </p>
                 <p className="text-sm font-semibold text-ink">
-                  Mouvements nets : {formatPrice(netMovement, currency)}
+                  {t('cashSession.netMovements')} : {formatPrice(netMovement, currency)}
                 </p>
                 <p className="text-sm font-bold text-ink">
-                  Solde attendu : {formatPrice(expectedClosing, currency)}
+                  {t('cashSession.expectedBalance')} : {formatPrice(expectedClosing, currency)}
                 </p>
               </Card>
               <Card className="p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
-                  Clôturer la caisse
+                  {t('cashSession.closeRegister')}
                 </p>
                 <p className="text-sm text-muted">
-                  Entrez le montant réellement compté en caisse.
+                  {t('cashSession.closeHint')}
                 </p>
                 <Button onClick={() => setCloseModal(true)} className="w-full">
-                  Clôturer la session
+                  {t('cashSession.closeButton')}
                 </Button>
               </Card>
               <Card className="p-4">
                 <p className="text-xs font-bold uppercase tracking-wide text-muted mb-2">
-                  Ajouter un mouvement
+                  {t('cashSession.addMovement')}
                 </p>
                 <p className="text-sm text-muted">
-                  Entrée ou sortie d’espèces hors encaissement client.
+                  {t('cashSession.addMovementHint')}
                 </p>
                 <Button variant="outline" onClick={() => setMoveModal(true)} className="w-full">
-                  Nouveau mouvement
+                  {t('cashSession.newMovement')}
                 </Button>
               </Card>
             </>
           ) : (
             <Card className="p-8 text-center">
               <p className="text-lg font-semibold text-ink mb-2">
-                Aucune session de caisse ouverte
+                {t('cashSession.noSession')}
               </p>
               <p className="text-sm text-muted mb-6">
-                Ouvrez une session pour commencer à suivre les mouvements de caisse.
+                {t('cashSession.openHint')}
               </p>
               <Button onClick={() => setOpenModal(true)} className="w-full md:w-auto">
-                Ouvrir une session
+                {t('cashSession.openSession')}
               </Button>
             </Card>
           )}
@@ -307,8 +309,8 @@ export default function CashSessionPage() {
           {movements.length === 0 ? (
             <EmptyState
               icon="◇"
-              title="Aucun mouvement"
-              text="Les entrées et sorties de caisse apparaîtront ici."
+              title={t('cashSession.noMovements')}
+              text={t('cashSession.noMovementsText')}
             />
           ) : (
             <Card className="overflow-hidden">
@@ -317,7 +319,7 @@ export default function CashSessionPage() {
                   <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-ink">
-                        {m.type === 'entree' ? 'Entrée' : 'Sortie'}
+                        {m.type === 'entree' ? t('cashSession.entryLabel') : t('cashSession.exitLabel')}
                       </p>
                       <p className="text-[11px] text-muted">
                         {new Date(m.createdAt).toLocaleString('fr-FR', {
@@ -346,43 +348,43 @@ export default function CashSessionPage() {
       {activeTab === 'resume' && summary && (
         <Card className="p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-muted mb-3">
-            Résumé de caisse — {summary.from} → {summary.to}
+            {t('cashSession.summaryTitle', { from: summary.from, to: summary.to })}
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Sessions ouvertes</p>
+              <p className="text-xs text-muted">{t('cashSession.sessionsOpen')}</p>
               <p className="text-sm font-bold text-ink">{summary.sessions.open}</p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Sessions clôturées</p>
+              <p className="text-xs text-muted">{t('cashSession.sessionsClosed')}</p>
               <p className="text-sm font-bold text-ink">{summary.sessions.closed}</p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Fonds de départ total</p>
+              <p className="text-xs text-muted">{t('cashSession.totalOpening')}</p>
               <p className="text-sm font-bold text-ink">
                 {formatPrice(summary.floats.totalOpening, currency)}
               </p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Fonds de clôture total</p>
+              <p className="text-xs text-muted">{t('cashSession.totalClosing')}</p>
               <p className="text-sm font-bold text-ink">
                 {formatPrice(summary.floats.totalClosing, currency)}
               </p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Entrées</p>
+              <p className="text-xs text-muted">{t('cashSession.entries')}</p>
               <p className="text-sm font-bold text-success">
                 {formatPrice(summary.movements.entree, currency)}
               </p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Sorties</p>
+              <p className="text-xs text-muted">{t('cashSession.exits')}</p>
               <p className="text-sm font-bold text-danger">
                 {formatPrice(summary.movements.sortie, currency)}
               </p>
             </div>
             <div className="rounded-card border border-line bg-background p-3">
-              <p className="text-xs text-muted">Mouvement net</p>
+              <p className="text-xs text-muted">{t('cashSession.net')}</p>
               <p className={`text-sm font-bold ${summary.movements.net >= 0 ? 'text-success' : 'text-danger'}`}>
                 {summary.movements.net >= 0 ? '+' : ''}{formatPrice(
                   summary.movements.net,
@@ -397,18 +399,18 @@ export default function CashSessionPage() {
       {activeTab === 'resume' && !summary && (
         <EmptyState
           icon="◇"
-          title="Aucune donnée"
-          text="Aucune session de caisse sur cette période."
+          title={t('cashSession.noData')}
+          text={t('cashSession.noDataText')}
         />
       )}
 
       {/* Modal : ouvrir une session */}
-      <Modal open={openModal} onClose={() => setOpenModal(false)} title="Ouvrir une session de caisse">
+      <Modal open={openModal} onClose={() => setOpenModal(false)} title={t('cashSession.openSession')}>
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Le fonds de départ est le montant disponible en caisse avant le premier encaissement.
+            {t('cashSession.openFloatHint')}
           </p>
-          <Field label="Fonds de départ (ouverture)">
+          <Field label={t('cashSession.openFloat')}>
             <Input
               type="number"
               step="0.01"
@@ -426,10 +428,10 @@ export default function CashSessionPage() {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => setOpenModal(false)} disabled={submitting}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button onClick={openSession} disabled={submitting || session !== null}>
-            {submitting ? 'Ouverture…' : 'Ouvrir la session'}
+            {submitting ? 'Ouverture…' : t('cashSession.openSession')}
           </Button>
         </div>
       </Modal>
@@ -438,15 +440,15 @@ export default function CashSessionPage() {
       <Modal
         open={closeModal}
         onClose={() => setCloseModal(false)}
-        title="Clôturer la session de caisse"
+        title={t('cashSession.closeButton')}
       >
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Solde attendu en caisse :{' '}
+            {t('cashSession.expectedBalance')} :{' '}
             <span className="font-bold text-ink">{formatPrice(expectedClosing, currency)}</span>.
           </p>
-          <p className="text-sm text-muted">Entrez le montant réellement compté.</p>
-          <Field label="Montant compté (clôture)">
+          <p className="text-sm text-muted">{t('cashSession.closeHint')}</p>
+          <Field label={t('cashSession.closeAmount')}>
             <Input
               type="number"
               step="0.01"
@@ -464,10 +466,10 @@ export default function CashSessionPage() {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => setCloseModal(false)} disabled={submitting}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button onClick={closeSession} disabled={submitting || !session}>
-            {submitting ? 'Clôture…' : 'Clôturer la session'}
+            {submitting ? 'Clôture…' : t('cashSession.closeButton')}
           </Button>
         </div>
       </Modal>
@@ -476,19 +478,19 @@ export default function CashSessionPage() {
       <Modal
         open={moveModal}
         onClose={() => setMoveModal(false)}
-        title="Ajouter un mouvement de caisse"
+        title={t('cashSession.addMovement')}
       >
         <div className="space-y-4">
-          <Field label="Type">
+          <Field label={t('cashSession.type')}>
             <Select value={moveType} onChange={(event) => setMoveType(event.target.value)}>
               {MOVEMENT_TYPES.map((item) => (
                 <option key={item.value} value={item.value}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Montant">
+          <Field label={t('cashSession.amount')}>
             <Input
               type="number"
               step="0.01"
@@ -498,7 +500,7 @@ export default function CashSessionPage() {
               onChange={(event) => setMoveAmount(event.target.value)}
             />
           </Field>
-          <Field label="Motif (facultatif)" hint="Ex : monnaie, achat, erreur, pourboire.">
+          <Field label={t('cashSession.reason')} hint={t('cashSession.reasonHint')}>
             <Input
               value={moveReason}
               onChange={(event) => setMoveReason(event.target.value)}
@@ -514,10 +516,10 @@ export default function CashSessionPage() {
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => setMoveModal(false)} disabled={submitting}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button onClick={addMovement} disabled={submitting || !session}>
-            {submitting ? 'Enregistrement…' : 'Enregistrer'}
+            {submitting ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       </Modal>

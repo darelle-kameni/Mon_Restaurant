@@ -1,6 +1,7 @@
 import { Badge } from './ui';
 import { formatPrice } from '../lib/format';
 import { FOOD_PLACEHOLDER } from '../lib/images';
+import { useTranslation } from '../i18n/I18nProvider';
 
 export default function DishCard({
   product,
@@ -10,6 +11,7 @@ export default function DishCard({
   onOpen,
   onDecProduct,
 }) {
+  const { t } = useTranslation();
   const available = product.available !== false;
   const hasOptions = (product.options || []).length > 0;
 
@@ -23,7 +25,7 @@ export default function DishCard({
         available ? 'border-line hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md' : 'border-line'
       }`}
     >
-      <button type="button" onClick={open} className="relative block text-left" aria-label={`Voir ${product.name}`}>
+      <button type="button" onClick={open} className="relative block text-left" aria-label={t('components.dishCard.view', { name: product.name })}>
         <img
           src={product.photoUrl || FOOD_PLACEHOLDER}
           alt=""
@@ -34,13 +36,13 @@ export default function DishCard({
         />
         {!available && (
           <span className="absolute left-2 top-2">
-            <Badge tone="dark">Indisponible</Badge>
+            <Badge tone="dark">{t('menu.unavailable')}</Badge>
           </span>
         )}
         {available && hasOptions && (
           <span className="absolute left-2 top-2">
             <Badge tone="primary" className="bg-surface/90 backdrop-blur">
-              Options
+              {t('components.dishCard.options')}
             </Badge>
           </span>
         )}
@@ -63,7 +65,7 @@ export default function DishCard({
                 <button
                   type="button"
                   onClick={() => onDecProduct?.(product)}
-                  aria-label={`Retirer un ${product.name}`}
+                  aria-label={t('components.dishCard.remove', { name: product.name })}
                   className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-primary"
                 >
                   −
@@ -72,7 +74,7 @@ export default function DishCard({
                 <button
                   type="button"
                   onClick={() => (hasOptions ? onOpen?.(product) : onAdd?.(product))}
-                  aria-label={`Ajouter un ${product.name}`}
+                  aria-label={t('components.dishCard.addOne', { name: product.name })}
                   className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-primary"
                 >
                   +
@@ -82,14 +84,14 @@ export default function DishCard({
               <button
                 type="button"
                 onClick={() => (hasOptions ? onOpen?.(product) : onAdd?.(product))}
-                aria-label={`Ajouter ${product.name}`}
+                aria-label={t('components.dishCard.add', { name: product.name })}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-xl font-bold text-on-primary transition-colors hover:bg-primary-hover"
               >
                 +
               </button>
             )
           ) : (
-            <Badge>Indisponible</Badge>
+            <Badge>{t('menu.unavailable')}</Badge>
           )}
         </div>
       </div>
