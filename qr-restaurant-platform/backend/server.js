@@ -8,6 +8,9 @@ const { pool, runMigrations, close } = require('./src/config/db');
 const { securityHeaders } = require('./src/middleware/security');
 const { notFound, errorHandler } = require('./src/middleware/errors');
 const paymentService = require('./src/services/paymentService');
+const { registerBuiltinAdapters } = require('./src/services/adapters');
+
+registerBuiltinAdapters();
 
 const authRoutes = require('./src/routes/auth');
 const restaurantRoutes = require('./src/routes/restaurants');
@@ -18,6 +21,9 @@ const menuRoutes = require('./src/routes/menu');
 const publicRoutes = require('./src/routes/public');
 const orderRoutes = require('./src/routes/orders');
 const cashierRoutes = require('./src/routes/cashier');
+const cashSessionRoutes = require('./src/routes/cashSession');
+const paymentCredentialsRoutes = require('./src/routes/paymentCredentials');
+const paymentWebhookRoutes = require('./src/routes/paymentWebhook');
 const reportRoutes = require('./src/routes/reports');
 
 const app = express();
@@ -38,7 +44,15 @@ app.use(
     origin: config.corsOrigins,
   })
 );
-app.use(express.json({ limit: '200kb' }));
+app.use(
+  express.json({
+    limit: '200kb',
+    // Capture le corps brut pour la vérification HMAC des webhooks de paiement.
+    verify: (req, res, buf) => {
+      req.rawBody = buf;
+    },
+  })
+);
 
 app.get('/health', async (req, res) => {
   try {
@@ -58,6 +72,9 @@ app.use('/api/menu', menuRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/cashier', cashierRoutes);
+app.use('/api/cash-sessions', cashSessionRoutes);
+app.use('/api/payment-credentials', paymentCredentialsRoutes);
+app.use('/api/payments/webhook', paymentWebhookRoutes);
 app.use('/api/reports', reportRoutes);
 
 app.use(notFound);

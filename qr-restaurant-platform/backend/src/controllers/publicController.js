@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 const { pool, withTransaction } = require('../config/db');
-const config = require('../config/env');
 const { HttpError } = require('../middleware/errors');
 const { logAudit } = require('../utils/audit');
 const {
@@ -21,12 +20,29 @@ const {
   cancelPendingPayments,
   serializePayment,
   initiateMobileMoney,
-  providerId,
+  resolveProvider,
 } = require('../services/paymentService');
+const { getCredentialsSecret } = require('../services/paymentCredentialsService');
 const { emitCashPending } = require('../socket/events');
 const { generateReceiptPdf } = require('../services/receipt');
 
 const OPERATORS = ['mtn', 'orange'];
+
+/**
+ * Vérifie que le paiement Mobile Money est disponible pour l'opérateur choisi :
+ * soit en mode simulation, soit via des identifiants réels configurés.
+ */
+async function assertMobileMoneyAvailable(restaurantId, operator) {
+  const provider = resolveProvider(operator);
+  if (provider === 'simulate') return;
+  const credentials = await getCredentialsSecret(restaurantId, provider);
+  if (!credentials || !credentials.enabled) {
+    throw new HttpError(
+      503,
+      `Paiement ${provider} non configuré pour ce restaurant. Le gérant doit renseigner ses identifiants.`
+    );
+  }
+}
 
 async function getTableContext(db, token, { forShare = false } = {}) {
   if (typeof token !== 'string' || token.length < 8 || token.length > 100) {
@@ -181,14 +197,12 @@ async function createOrder(req, res) {
   let operator = null;
   let phone = null;
   if (paymentMethod === 'mobile_money') {
-    if (providerId() !== 'simulate') {
-      throw new HttpError(503, 'Paiement Mobile Money réel non configuré');
-    }
     operator = asEnum(req.body.operator, 'operator', OPERATORS);
     phone = normalizePhone(req.body.phone);
     if (!/^\d{8,15}$/.test(phone)) {
       throw new HttpError(400, 'Numéro de téléphone Mobile Money invalide');
     }
+    await assertMobileMoneyAvailable(table.restaurant_id, operator);
   }
 
   const result = await withTransaction(async (client) => {
@@ -302,7 +316,7 @@ async function createOrder(req, res) {
       fees: totals.paymentFee,
       operator,
       phone,
-      provider: paymentMethod === 'mobile_money' ? config.paymentProvider : null,
+      provider: paymentMethod === 'mobile_money' ? resolveProvider(operator) : null,
     });
     await addStatusHistory(client, {
       orderId: order.id,
@@ -454,9 +468,6 @@ async function switchPaymentMethod(req, res, method) {
   let operator = null;
   let phone = null;
   if (method === 'mobile_money') {
-    if (providerId() !== 'simulate') {
-      throw new HttpError(503, 'Paiement Mobile Money réel non configuré');
-    }
     operator = asEnum(req.body.operator, 'operator', OPERATORS);
     phone = normalizePhone(req.body.phone);
     if (!/^\d{8,15}$/.test(phone)) {
@@ -485,6 +496,9 @@ async function switchPaymentMethod(req, res, method) {
     if (method === 'mobile_money' && settings.mobileMoneyEnabled === false) {
       throw new HttpError(400, 'Le paiement Mobile Money est désactivé');
     }
+    if (method === 'mobile_money') {
+      await assertMobileMoneyAvailable(order.restaurant_id, operator);
+    }
 
     await cancelPendingPayments(client, order.id);
     const totals = computeTotals({ subtotal: Number(order.subtotal), settings, paymentMethod: method });
@@ -512,7 +526,7 @@ async function switchPaymentMethod(req, res, method) {
       fees: totals.paymentFee,
       operator,
       phone,
-      provider: method === 'mobile_money' ? config.paymentProvider : null,
+      provider: method === 'mobile_money' ? resolveProvider(operator) : null,
     });
     await logAudit(client, {
       restaurantId: order.restaurant_id,

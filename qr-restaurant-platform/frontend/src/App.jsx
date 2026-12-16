@@ -9,6 +9,8 @@ import OrderTrackingPage from './pages/OrderTrackingPage';
 import StaffHome from './pages/StaffHome';
 import KitchenScreen from './pages/KitchenScreen';
 import CashierScreen from './pages/CashierScreen';
+import CashSessionPage from './pages/CashSessionPage';
+import PaymentSettingsPage from './pages/PaymentSettingsPage';
 import MenuManager from './pages/MenuManager';
 import TablesManager from './pages/TablesManager';
 import ReportsPage from './pages/ReportsPage';
@@ -66,6 +68,20 @@ export default function App() {
     return (
       <RequireAuth roles={['manager', 'cashier']}>
         <CashierScreen />
+      </RequireAuth>
+    );
+  }
+  if (pathname === '/staff/caisse') {
+    return (
+      <RequireAuth roles={['manager', 'cashier']}>
+        <CashSessionPage />
+      </RequireAuth>
+    );
+  }
+  if (pathname === '/staff/paiement') {
+    return (
+      <RequireAuth roles={['manager']}>
+        <PaymentSettingsPage />
       </RequireAuth>
     );
   }

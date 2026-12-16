@@ -133,7 +133,10 @@ La page de connexion propose ces comptes en mode développement uniquement.
 - **Paiement** : caisse avec notification temps réel, confirmation par caissier
   autorisé journalisée (caissier, date, moyen, référence), empêchement des doubles
   confirmations ; Mobile Money via adaptateur `simulate` serveur en développement,
-  retry et bascule caisse.
+  retry et bascule caisse. Adaptateurs réels **MTN MoMo** et **Orange Money**
+  (identifiants marchands par restaurant, mappage opérateur→prestataire, webhooks).
+- **Sessions de caisse** : ouverture/clôture (fonds de départ, montant compté, écart),
+  mouvements entrée/sortie, résumé par période.
 - **Cuisine** : écran temps réel authentifié, alertes sonores, chrono/retards, filtres
   par statut, transitions limitées par rôle, historique des commandes terminées.
 - **Reçus** : PDF téléchargeable après paiement, pour le client et le personnel.
@@ -148,11 +151,10 @@ La page de connexion propose ces comptes en mode développement uniquement.
 
 ## Ce qui reste à faire (hors MVP actuel)
 
-- Adaptateurs réels Mobile Money (MTN MoMo, Orange Money, CinetPay ou autre) et webhooks
-  signés, réconciliation, remboursements automatisés.
+- **Réconciliation** automatique des paiements réels (rapprochement périodique des
+  transactions avec le prestataire) et **remboursements automatisés** (l'API
+  Disbursements MTN / remboursement Orange reste à brancher).
 - Stock par ingrédients/recettes, mouvements et alertes (V1.2).
-- Sessions de caisse (ouverture/clôture, fonds, entrées/sorties) : tables SQL créées,
-  API/UI à ajouter.
 - Réservations, fidélité, promotions, avis (V2).
 - Import/upload de photos (actuellement URL d'image), i18n FR/EN, PWA, livraison.
 

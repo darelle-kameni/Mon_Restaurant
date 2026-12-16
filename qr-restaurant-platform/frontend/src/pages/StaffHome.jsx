@@ -55,6 +55,19 @@ const ICONS = {
       <path d="M16 14.5c2.6-.3 4.5 1.2 5 4" />
     </>
   ),
+  session: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" />
+      <path d="M12 11v4" />
+    </>
+  ),
+  payment: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2.5" />
+      <path d="M2 10h20M6 15h4" />
+    </>
+  ),
 };
 
 function CardIcon({ name }) {
@@ -88,6 +101,20 @@ const CARDS = [
     description: 'Commandes en attente de paiement et confirmations d’encaissement.',
     roles: ['manager', 'cashier'],
     icon: 'cashier',
+  },
+  {
+    to: '/staff/caisse',
+    title: 'Session de caisse',
+    description: 'Ouverture, clôture et mouvements du fonds de caisse.',
+    roles: ['manager', 'cashier'],
+    icon: 'session',
+  },
+  {
+    to: '/staff/paiement',
+    title: 'Paiement Mobile Money',
+    description: 'Identifiants marchands MTN MoMo et Orange Money.',
+    roles: ['manager'],
+    icon: 'payment',
   },
   {
     to: '/staff/menu',
