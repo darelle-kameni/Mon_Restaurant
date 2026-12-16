@@ -24,6 +24,7 @@ const cashierRoutes = require('./src/routes/cashier');
 const cashSessionRoutes = require('./src/routes/cashSession');
 const paymentCredentialsRoutes = require('./src/routes/paymentCredentials');
 const paymentWebhookRoutes = require('./src/routes/paymentWebhook');
+const dashboardRoutes = require('./src/routes/dashboard');
 const reportRoutes = require('./src/routes/reports');
 
 const app = express();
@@ -75,6 +76,7 @@ app.use('/api/cashier', cashierRoutes);
 app.use('/api/cash-sessions', cashSessionRoutes);
 app.use('/api/payment-credentials', paymentCredentialsRoutes);
 app.use('/api/payments/webhook', paymentWebhookRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
 
 app.use(notFound);

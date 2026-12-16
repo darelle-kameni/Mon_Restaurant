@@ -11,6 +11,7 @@ import KitchenScreen from './pages/KitchenScreen';
 import CashierScreen from './pages/CashierScreen';
 import CashSessionPage from './pages/CashSessionPage';
 import PaymentSettingsPage from './pages/PaymentSettingsPage';
+import DashboardPage from './pages/DashboardPage';
 import MenuManager from './pages/MenuManager';
 import TablesManager from './pages/TablesManager';
 import ReportsPage from './pages/ReportsPage';
@@ -54,6 +55,13 @@ export default function App() {
     return (
       <RequireAuth roles={['manager', 'cook', 'server', 'cashier']}>
         <StaffHome />
+      </RequireAuth>
+    );
+  }
+  if (pathname === '/staff/dashboard') {
+    return (
+      <RequireAuth roles={['manager']}>
+        <DashboardPage />
       </RequireAuth>
     );
   }

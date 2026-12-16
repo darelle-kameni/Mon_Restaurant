@@ -68,6 +68,14 @@ const ICONS = {
       <path d="M2 10h20M6 15h4" />
     </>
   ),
+  dashboard: (
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1.5" />
+      <rect x="14" y="3" width="7" height="5" rx="1.5" />
+      <rect x="14" y="12" width="7" height="9" rx="1.5" />
+      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    </>
+  ),
 };
 
 function CardIcon({ name }) {
@@ -88,6 +96,13 @@ function CardIcon({ name }) {
 }
 
 const CARDS = [
+  {
+    to: '/staff/dashboard',
+    title: 'Tableau de bord',
+    description: 'Chiffre d’affaires, commandes, tables et paiements en temps réel.',
+    roles: ['manager'],
+    icon: 'dashboard',
+  },
   {
     to: '/staff/kitchen',
     title: 'Écran cuisine',
