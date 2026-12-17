@@ -15,7 +15,7 @@ blueprint `render.yaml` (situé à la racine du dépôt).
 1. Connecte-toi sur https://dashboard.render.com
 2. Clique **« New » → « Blueprint »**
 3. Autorise Render à accéder à ton compte GitHub
-4. Sélectionne le dépôt `DAPHNEE29/RESTAURANT-QR-CODE`
+4. Sélectionne ton dépôt (`darelle-kameni/Mon_Restaurant`)
 5. Render détecte automatiquement `render.yaml` et affiche les services :
    - **ndop-table** (backend + frontend)
    - **ndop-table-db** (PostgreSQL)
