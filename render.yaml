@@ -1,4 +1,5 @@
-# Blueprint Render : déploie le backend (qui sert aussi le frontend buildé) + PostgreSQL.
+# Blueprint Render : déploie le backend (qui sert aussi le frontend buildé).
+# La base de données est EXTERNE (ex : Neon, gratuite) via DATABASE_URL.
 # L'URL publique est fournie automatiquement par Render via RENDER_EXTERNAL_URL.
 
 services:
@@ -13,18 +14,10 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: ndop-table-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: PAYMENT_PROVIDER
         value: auto
       - key: AUTO_MIGRATE
         value: "true"
-
-databases:
-  - name: ndop-table-db
-    databaseName: ndop_table
-    user: ndop
-    plan: free
