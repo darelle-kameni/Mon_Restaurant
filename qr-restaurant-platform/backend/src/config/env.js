@@ -22,7 +22,9 @@ if (isProduction && paymentProvider === 'simulate') {
   );
 }
 
-const corsOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173')
+const externalUrl = process.env.RENDER_EXTERNAL_URL;
+
+const corsOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || externalUrl || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -34,8 +36,8 @@ module.exports = {
   databaseUrl: requireEnv('DATABASE_URL'),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '12h',
-  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
-  publicAppUrl: process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173',
+  frontendUrl: process.env.FRONTEND_URL || externalUrl || 'http://localhost:5173',
+  publicAppUrl: process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || externalUrl || 'http://localhost:5173',
   paymentProvider,
   simulateDelayMs: Number(process.env.SIMULATE_MM_DELAY_MS || 2500),
   simulateOutcome: process.env.SIMULATE_MM_OUTCOME || 'success',
