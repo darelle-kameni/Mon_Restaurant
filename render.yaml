@@ -1,0 +1,47 @@
+# Blueprint Render : déploie le backend (qui sert aussi le frontend buildé) + PostgreSQL.
+# Connecte ce dépôt GitHub à Render via "Blueprint" et Render créera tout automatiquement.
+
+services:
+  - type: web
+    name: ndop-table
+    runtime: node
+    rootDir: qr-restaurant-platform
+    buildCommand: cd backend && npm install && cd ../frontend && npm install && npm run build
+    startCommand: cd backend && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4100"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ndop-table-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_PROVIDER
+        value: auto
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: FRONTEND_URL
+        fromService:
+          name: ndop-table
+          type: web
+          property: url
+      - key: PUBLIC_APP_URL
+        fromService:
+          name: ndop-table
+          type: web
+          property: url
+      - key: CORS_ORIGINS
+        fromService:
+          name: ndop-table
+          type: web
+          property: url
+
+databases:
+  - name: ndop-table-db
+    databaseName: ndop_table
+    user: ndop
+    plan: free

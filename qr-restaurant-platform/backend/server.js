@@ -2,6 +2,8 @@ const config = require('./src/config/env');
 const express = require('express');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
+const path = require('path');
+const fs = require('fs');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
 const { pool, runMigrations, close } = require('./src/config/db');
@@ -78,6 +80,16 @@ app.use('/api/payment-credentials', paymentCredentialsRoutes);
 app.use('/api/payments/webhook', paymentWebhookRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
+
+// Sert le frontend buildé (production). En développement, le frontend tourne sur Vite.
+const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
+if (fs.existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);
