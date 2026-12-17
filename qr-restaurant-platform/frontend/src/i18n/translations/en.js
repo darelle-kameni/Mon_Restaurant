@@ -86,7 +86,6 @@ export const en = {
     submit: 'Log in',
     submitting: 'Logging in…',
     error: 'Unable to log in',
-    google: 'Continue with Google',
   },
 
   staffHome: {

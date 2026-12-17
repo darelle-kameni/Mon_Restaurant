@@ -102,96 +102,10 @@ async function me(req, res) {
   res.json({ user: req.user, restaurant });
 }
 
-/**
- * Connexion Google (OAuth2) — redirige vers l'écran de consentement Google.
- */
-async function googleAuth(req, res) {
-  if (!config.googleClientId || !config.googleCallbackUrl) {
-    throw new HttpError(503, 'Connexion Google non configurée');
-  }
-  const params = new URLSearchParams({
-    client_id: config.googleClientId,
-    redirect_uri: config.googleCallbackUrl,
-    response_type: 'code',
-    scope: 'openid email profile',
-    access_type: 'online',
-    prompt: 'select_account',
-  });
-  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
-}
-
-/**
- * Callback Google — échange le code, récupère l'identité, connecte l'utilisateur.
- */
-async function googleCallback(req, res) {
-  const fail = (reason) => res.redirect(`${config.frontendUrl}/login?error=${reason}`);
-  const code = req.query.code;
-  if (!code) return fail('google');
-
-  let tokenData;
-  try {
-    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: config.googleClientId,
-        client_secret: config.googleClientSecret,
-        redirect_uri: config.googleCallbackUrl,
-        grant_type: 'authorization_code',
-      }),
-    });
-    tokenData = await tokenRes.json();
-  } catch {
-    return fail('google');
-  }
-  if (!tokenData.access_token) return fail('google');
-
-  let googleUser;
-  try {
-    const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
-    googleUser = await userRes.json();
-  } catch {
-    return fail('google');
-  }
-  const email = (googleUser.email || '').toLowerCase();
-  if (!email) return fail('google');
-
-  // Trouver l'utilisateur existant, sinon créer un compte « client » (sans restaurant).
-  let userResult = await pool.query('SELECT * FROM users WHERE lower(email) = $1', [email]);
-  let user = userResult.rows[0];
-  if (!user) {
-    // Mot de passe inutilisable : hash d'une chaîne aléatoire non récupérable.
-    const randomHash = await bcrypt.hash(require('crypto').randomUUID(), ROUNDS);
-    const inserted = await pool.query(
-      `INSERT INTO users (email, password_hash, role, restaurant_id, name, active)
-       VALUES ($1, $2, 'client', NULL, $3, TRUE) RETURNING *`,
-      [email, randomHash, googleUser.name || googleUser.email]
-    );
-    user = inserted.rows[0];
-  }
-  if (!user.active) return fail('inactive');
-
-  await logAudit(pool, {
-    restaurantId: user.restaurant_id,
-    userId: user.id,
-    action: 'auth.login_google',
-    entityType: 'user',
-    entityId: user.id,
-  });
-
-  const token = signToken(user);
-  return res.redirect(`${config.frontendUrl}/auth/google?token=${token}`);
-}
-
 module.exports = {
   register,
   login,
   me,
-  googleAuth,
-  googleCallback,
   validatePassword,
   signToken,
   serializeUser,

@@ -86,7 +86,6 @@ export const fr = {
     submit: 'Se connecter',
     submitting: 'Connexion…',
     error: 'Connexion impossible',
-    google: 'Continuer avec Google',
   },
 
   staffHome: {

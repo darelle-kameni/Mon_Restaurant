@@ -1,11 +1,5 @@
 const express = require('express');
-const {
-  register,
-  login,
-  me,
-  googleAuth,
-  googleCallback,
-} = require('../controllers/authController');
+const { register, login, me } = require('../controllers/authController');
 const { authenticate } = require('../middleware/auth');
 const { asyncHandler } = require('../middleware/errors');
 const { rateLimit } = require('../middleware/security');
@@ -27,10 +21,6 @@ router.post(
   }),
   asyncHandler(login)
 );
-
-// Connexion Google (OAuth2).
-router.get('/google', asyncHandler(googleAuth));
-router.get('/google/callback', asyncHandler(googleCallback));
 
 router.get('/me', authenticate, asyncHandler(me));
 

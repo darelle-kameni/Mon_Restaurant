@@ -42,9 +42,4 @@ module.exports = {
   autoMigrate: (process.env.AUTO_MIGRATE || 'true') !== 'false',
   corsOrigins,
   loginRateLimitMax: Number(process.env.LOGIN_RATE_LIMIT_MAX) || (isProduction ? 10 : 200),
-
-  // Connexion Google (OAuth2).
-  googleClientId: process.env.GOOGLE_CLIENT_ID || '',
-  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
-  googleCallbackUrl: process.env.GOOGLE_CALLBACK_URL || '',
 };
