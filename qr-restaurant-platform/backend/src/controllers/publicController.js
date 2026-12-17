@@ -186,6 +186,10 @@ async function createOrder(req, res) {
     throw new HttpError(400, 'idempotencyKey trop court');
   }
 
+  const orderType = req.body.orderType
+    ? asEnum(req.body.orderType, 'orderType', ['sur_place', 'a_emporter', 'livraison'])
+    : 'sur_place';
+
   const settings = table.settings || {};
   if (paymentMethod === 'caisse' && settings.cashEnabled === false) {
     throw new HttpError(400, 'Le paiement à la caisse est désactivé pour ce restaurant');
@@ -268,15 +272,16 @@ async function createOrder(req, res) {
     const trackingToken = crypto.randomBytes(24).toString('base64url');
 
     const orderInsert = await client.query(
-      `INSERT INTO orders (restaurant_id, table_id, number, status, subtotal, tax, service_fee, payment_fee,
+      `INSERT INTO orders (restaurant_id, table_id, number, status, order_type, subtotal, tax, service_fee, payment_fee,
                            total, currency, payment_method, notes, tracking_token, idempotency_key, created_at, updated_at)
-       VALUES ($1, $2, 'CMD-' || lpad(nextval('order_number_seq')::text, 6, '0'), $3, $4, $5, $6, $7, $8, $9,
-               $10, $11, $12, $13, NOW(), NOW())
+       VALUES ($1, $2, 'CMD-' || lpad(nextval('order_number_seq')::text, 6, '0'), $3, $4, $5, $6, $7, $8, $9, $10,
+               $11, $12, $13, $14, NOW(), NOW())
        RETURNING *`,
       [
         context.restaurant_id,
         context.table_id,
         status,
+        orderType,
         subtotal,
         totals.tax,
         totals.serviceFee,
@@ -397,6 +402,7 @@ async function getPublicOrder(req, res) {
     id: row.id,
     number: row.number,
     status: row.status,
+    orderType: row.order_type,
     subtotal: Number(row.subtotal),
     tax: Number(row.tax),
     serviceFee: Number(row.service_fee),
