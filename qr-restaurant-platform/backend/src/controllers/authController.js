@@ -5,7 +5,6 @@ const config = require('../config/env');
 const { logAudit } = require('../utils/audit');
 const { asEmail, asString } = require('../utils/validation');
 const { HttpError } = require('../middleware/errors');
-const { createAndSendCode, verifyCode: verifyOtpCode } = require('../services/otpService');
 
 const ROUNDS = 10;
 
@@ -104,63 +103,6 @@ async function me(req, res) {
 }
 
 /**
- * Connexion sans mot de passe : envoie un code à usage unique par email.
- */
-async function requestCode(req, res) {
-  const email = asEmail(req.body.email);
-
-  // Anti-énumération : on ne révèle pas si l'email existe.
-  const userResult = await pool.query(
-    'SELECT id FROM users WHERE lower(email) = $1 AND active = TRUE',
-    [email]
-  );
-
-  if (userResult.rows.length === 0) {
-    return res.json({ ok: true });
-  }
-
-  const result = await createAndSendCode(email);
-
-  const payload = { ok: true };
-  // En développement, si SMTP n'est pas configuré, on expose le code pour les tests.
-  if (!config.isProduction && !result.sent) {
-    payload.devCode = result.code;
-    payload.warning = 'SMTP non configuré : le code n’a pas été envoyé par email.';
-  }
-
-  res.json(payload);
-}
-
-/**
- * Vérifie le code reçu par email et connecte l'utilisateur (JWT).
- */
-async function verifyCode(req, res) {
-  const email = asEmail(req.body.email);
-  const code = asString(req.body.code, 'code', { min: 6, max: 6 });
-  if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Code invalide');
-
-  const valid = await verifyOtpCode(email, code);
-  if (!valid) throw new HttpError(401, 'Code invalide ou expiré');
-
-  const userResult = await pool.query(
-    'SELECT * FROM users WHERE lower(email) = $1 AND active = TRUE',
-    [email]
-  );
-  const user = userResult.rows[0];
-  if (!user) throw new HttpError(401, 'Compte inactif ou introuvable');
-
-  await logAudit(pool, {
-    restaurantId: user.restaurant_id,
-    userId: user.id,
-    action: 'auth.login_otp',
-    entityType: 'user',
-    entityId: user.id,
-  });
-
-  res.json({ user: serializeUser(user), token: signToken(user) });
-}
-
-/**
  * Connexion Google (OAuth2) — redirige vers l'écran de consentement Google.
  */
 async function googleAuth(req, res) {
@@ -248,8 +190,6 @@ module.exports = {
   register,
   login,
   me,
-  requestCode,
-  verifyCode,
   googleAuth,
   googleCallback,
   validatePassword,

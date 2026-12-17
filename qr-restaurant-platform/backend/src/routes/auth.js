@@ -3,8 +3,6 @@ const {
   register,
   login,
   me,
-  requestCode,
-  verifyCode,
   googleAuth,
   googleCallback,
 } = require('../controllers/authController');
@@ -28,18 +26,6 @@ router.post(
     message: 'Trop de tentatives de connexion',
   }),
   asyncHandler(login)
-);
-
-// Connexion sans mot de passe (code envoyé par email).
-router.post(
-  '/request-code',
-  rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Trop de demandes de code' }),
-  asyncHandler(requestCode)
-);
-router.post(
-  '/verify-code',
-  rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Trop de tentatives' }),
-  asyncHandler(verifyCode)
 );
 
 // Connexion Google (OAuth2).

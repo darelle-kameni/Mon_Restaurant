@@ -14,45 +14,24 @@ export default function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState('email'); // 'email' | 'code'
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [devCode, setDevCode] = useState('');
 
-  const requestCode = async (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     setError('');
     setLoading(true);
     try {
-      const data = await api('/api/auth/request-code', {
+      const data = await api('/api/auth/login', {
         method: 'POST',
         auth: false,
-        body: { email },
-      });
-      if (data.devCode) setDevCode(data.devCode);
-      setStep('code');
-    } catch (err) {
-      setError(err.message || t('login.error'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const submitCode = async (event) => {
-    event.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const data = await api('/api/auth/verify-code', {
-        method: 'POST',
-        auth: false,
-        body: { email, code },
+        body: { email, password },
       });
       login(data.token);
       navigate(data.user.role === 'admin' ? '/admin' : '/staff', { replace: true });
     } catch (err) {
-      setError(err.message || t('login.invalidCode'));
+      setError(err.message || t('login.error'));
     } finally {
       setLoading(false);
     }
@@ -113,80 +92,36 @@ export default function LoginPage() {
             </div>
             <p className="mt-2 text-sm text-muted">{t('login.subtitle')}</p>
 
-            {step === 'email' ? (
-              <form onSubmit={requestCode} className="mt-6 space-y-4">
-                <Field label={t('login.email')}>
-                  <Input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="vous@restaurant.com"
-                    autoComplete="email"
-                  />
-                </Field>
-                {error && (
-                  <p role="alert" className="rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" size="lg" className="w-full" disabled={loading}>
-                  {loading ? t('login.sendingCode') : t('login.sendCode')}
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={submitCode} className="mt-6 space-y-4">
-                <p className="rounded-card border border-success/30 bg-success/10 px-4 py-3 text-sm font-semibold text-success">
-                  {t('login.codeSent', { email })}
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <Field label={t('login.email')}>
+                <Input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="vous@restaurant.com"
+                  autoComplete="email"
+                />
+              </Field>
+              <Field label={t('login.password')}>
+                <Input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                />
+              </Field>
+              {error && (
+                <p role="alert" className="rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
+                  {error}
                 </p>
-                <p className="text-sm text-muted">{t('login.enterCode')}</p>
-                <Field label={t('login.code')}>
-                  <Input
-                    inputMode="numeric"
-                    required
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    autoComplete="one-time-code"
-                    className="text-center text-2xl tracking-[0.5em]"
-                  />
-                </Field>
-                {devCode && (
-                  <p className="rounded-btn border border-secondary-border bg-secondary/50 px-3 py-2 text-xs font-semibold text-on-secondary">
-                    {t('login.devCodeHint', { code: devCode })}
-                  </p>
-                )}
-                {error && (
-                  <p role="alert" className="rounded-btn border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
-                    {error}
-                  </p>
-                )}
-                <Button type="submit" size="lg" className="w-full" disabled={loading || code.length !== 6}>
-                  {loading ? t('login.verifying') : t('login.verifyCode')}
-                </Button>
-                <div className="flex items-center justify-between text-xs">
-                  <button
-                    type="button"
-                    onClick={requestCode}
-                    disabled={loading}
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    {t('login.resendCode')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('email');
-                      setCode('');
-                      setError('');
-                    }}
-                    className="font-semibold text-muted hover:text-ink"
-                  >
-                    {t('login.changeEmail')}
-                  </button>
-                </div>
-              </form>
-            )}
+              )}
+              <Button type="submit" size="lg" className="w-full" disabled={loading}>
+                {loading ? t('login.submitting') : t('login.submit')}
+              </Button>
+            </form>
 
             <NdopDivider className="my-6" />
 
