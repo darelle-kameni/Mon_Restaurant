@@ -170,10 +170,7 @@ function validateItems(rawItems) {
     for (const optionId of optionIds) {
       if (typeof optionId !== 'string') throw new HttpError(400, `options invalides pour items[${index}]`);
     }
-    const variantId = raw.variantId === undefined || raw.variantId === null
-      ? null
-      : asString(raw.variantId, `items[${index}].variantId`, { max: 100 });
-    return { productId, quantity, notes, optionIds: [...new Set(optionIds)], variantId };
+    return { productId, quantity, notes, optionIds: [...new Set(optionIds)] };
   });
 }
 
@@ -231,7 +228,7 @@ async function createOrder(req, res) {
 
     const productIds = [...new Set(items.map((item) => item.productId))];
     const productsResult = await client.query(
-      `SELECT id, name, price, available, options, variants FROM products
+      `SELECT id, name, price, available, options FROM products
        WHERE restaurant_id = $1 AND id = ANY($2::uuid[])
        FOR SHARE`,
       [context.restaurant_id, productIds]
@@ -247,7 +244,6 @@ async function createOrder(req, res) {
         throw new HttpError(409, `Le plat « ${product.name} » n'est plus disponible`);
       }
       const productOptions = Array.isArray(product.options) ? product.options : [];
-      const productVariants = Array.isArray(product.variants) ? product.variants : [];
       const optionMap = new Map(productOptions.map((option) => [option.id, option]));
       const selectedOptions = [];
       for (const optionId of item.optionIds) {
@@ -255,19 +251,8 @@ async function createOrder(req, res) {
         if (!option) throw new HttpError(400, `Option invalide pour « ${product.name} »`);
         selectedOptions.push({ id: option.id, name: option.name, price: Number(option.price) });
       }
-      // Portion / taille : le client doit en choisir une si le plat en propose.
-      let selectedVariant = null;
-      let basePrice = Number(product.price);
-      if (item.variantId) {
-        const variant = productVariants.find((v) => v.id === item.variantId);
-        if (!variant) throw new HttpError(400, `Portion invalide pour « ${product.name} »`);
-        selectedVariant = variant;
-        basePrice = Number(variant.price);
-      } else if (productVariants.length > 0) {
-        throw new HttpError(400, `Choisissez une portion pour « ${product.name} »`);
-      }
       const unitPrice = round2(
-        basePrice + selectedOptions.reduce((sum, option) => sum + option.price, 0)
+        Number(product.price) + selectedOptions.reduce((sum, option) => sum + option.price, 0)
       );
       const lineTotal = round2(unitPrice * item.quantity);
       subtotal = round2(subtotal + lineTotal);
@@ -279,7 +264,6 @@ async function createOrder(req, res) {
         lineTotal,
         notes: item.notes,
         options: selectedOptions,
-        variantName: selectedVariant ? selectedVariant.name : null,
       });
     }
 
@@ -314,8 +298,8 @@ async function createOrder(req, res) {
 
     for (const item of pricedItems) {
       await client.query(
-        `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, options, notes, line_total, variant_name)
-         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
+        `INSERT INTO order_items (order_id, product_id, product_name, quantity, unit_price, options, notes, line_total)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)`,
         [
           order.id,
           item.productId,
@@ -325,7 +309,6 @@ async function createOrder(req, res) {
           JSON.stringify(item.options),
           item.notes,
           item.lineTotal,
-          item.variantName,
         ]
       );
     }
@@ -436,7 +419,6 @@ async function getPublicOrder(req, res) {
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
       options: Array.isArray(item.options) ? item.options : [],
-      variantName: item.variantName ?? null,
       notes: item.notes,
       lineTotal: Number(item.lineTotal),
     })),

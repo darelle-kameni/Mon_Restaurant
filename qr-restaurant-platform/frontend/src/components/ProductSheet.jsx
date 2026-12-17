@@ -33,29 +33,23 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState(1);
   const [selectedOptionIds, setSelectedOptionIds] = useState([]);
-  const [selectedVariantId, setSelectedVariantId] = useState(null);
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
     setQuantity(1);
     setSelectedOptionIds([]);
-    setSelectedVariantId(null);
     setNotes('');
   }, [product?.id]);
 
   const options = product?.options || [];
-  const variants = product?.variants || [];
-  const selectedVariant = variants.find((variant) => variant.id === selectedVariantId) || null;
   const selectedOptions = useMemo(
     () => options.filter((option) => selectedOptionIds.includes(option.id)),
     [options, selectedOptionIds]
   );
-  const basePrice = selectedVariant ? Number(selectedVariant.price) : Number(product?.price || 0);
   const unitPrice =
-    basePrice +
+    Number(product?.price || 0) +
     selectedOptions.reduce((sum, option) => sum + Number(option.price || 0), 0);
   const total = unitPrice * quantity;
-  const canAdd = variants.length === 0 || selectedVariantId !== null;
 
   if (!product) return null;
 
@@ -79,11 +73,10 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
           <Button
             size="lg"
             onClick={() => {
-              onAdd?.(product, quantity, selectedOptions, notes.trim(), selectedVariant);
+              onAdd?.(product, quantity, selectedOptions, notes.trim());
               onClose?.();
             }}
             className="min-w-[170px]"
-            disabled={!canAdd}
           >
             {t('components.productSheet.addToCart')}
           </Button>
@@ -97,41 +90,6 @@ export default function ProductSheet({ product, currency = 'XOF', onClose, onAdd
           className="aspect-[16/9] w-full rounded-card bg-secondary object-cover"
         />
         {product.description && <p className="text-sm leading-relaxed text-muted">{product.description}</p>}
-
-        {variants.length > 0 && (
-          <fieldset>
-            <legend className="text-xs font-bold uppercase tracking-wide text-muted">
-              {t('components.productSheet.variants')}
-            </legend>
-            <div className="mt-2 space-y-2">
-              {variants.map((variant) => {
-                const checked = selectedVariantId === variant.id;
-                return (
-                  <label
-                    key={variant.id}
-                    className={`flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-btn border px-3 py-2 text-sm transition-colors ${
-                      checked ? 'border-primary bg-secondary/50' : 'border-line bg-surface'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`variant-${product.id}`}
-                        className="h-5 w-5 accent-[var(--color-primary)]"
-                        checked={checked}
-                        onChange={() => setSelectedVariantId(variant.id)}
-                      />
-                      <span className="font-semibold text-ink">{variant.name}</span>
-                    </span>
-                    <span className="text-xs font-bold text-muted">
-                      {formatPrice(variant.price, currency)}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
 
         {options.length > 0 && (
           <fieldset>

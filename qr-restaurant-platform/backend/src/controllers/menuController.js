@@ -29,22 +29,6 @@ function validateOptions(rawOptions) {
   });
 }
 
-function validateVariants(rawVariants) {
-  const variants = asArray(rawVariants ?? [], 'variants', { max: 10 });
-  return variants.map((variant, index) => {
-    if (!variant || typeof variant !== 'object' || Array.isArray(variant)) {
-      throw new HttpError(400, `variants[${index}] doit être un objet`);
-    }
-    const name = asString(variant.name, `variants[${index}].name`, { max: 80 });
-    const price = asNumber(variant.price ?? 0, `variants[${index}].price`, { min: 0, max: 100000000 });
-    return {
-      id: typeof variant.id === 'string' && variant.id ? variant.id : crypto.randomUUID(),
-      name,
-      price,
-    };
-  });
-}
-
 async function listMenu(req, res) {
   const [categories, products] = await Promise.all([
     pool.query(
@@ -53,7 +37,7 @@ async function listMenu(req, res) {
       [req.user.restaurantId]
     ),
     pool.query(
-      `SELECT id, category_id, name, description, price, available, photo_url, options, variants, position, created_at, updated_at
+      `SELECT id, category_id, name, description, price, available, photo_url, options, position, created_at, updated_at
        FROM products WHERE restaurant_id = $1 ORDER BY position, created_at`,
       [req.user.restaurantId]
     ),
@@ -161,12 +145,11 @@ async function createProduct(req, res) {
   const available = asBool(req.body.available, 'available', true);
   const position = req.body.position === undefined ? 0 : asInt(req.body.position, 'position', { min: 0, max: 999 });
   const options = validateOptions(req.body.options ?? []);
-  const variants = validateVariants(req.body.variants ?? []);
 
   const result = await pool.query(
-    `INSERT INTO products (restaurant_id, category_id, name, description, price, available, photo_url, options, variants, position)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     RETURNING id, category_id, name, description, price, available, photo_url, options, variants, position, created_at`,
+    `INSERT INTO products (restaurant_id, category_id, name, description, price, available, photo_url, options, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING id, category_id, name, description, price, available, photo_url, options, position, created_at`,
     [
       req.user.restaurantId,
       categoryId,
@@ -176,7 +159,6 @@ async function createProduct(req, res) {
       available,
       photoUrl,
       JSON.stringify(options),
-      JSON.stringify(variants),
       position,
     ]
   );
@@ -248,17 +230,13 @@ async function updateProduct(req, res) {
     params.push(JSON.stringify(validateOptions(req.body.options)));
     updates.push(`options = $${params.length}::jsonb`);
   }
-  if (req.body.variants !== undefined) {
-    params.push(JSON.stringify(validateVariants(req.body.variants)));
-    updates.push(`variants = $${params.length}::jsonb`);
-  }
   if (updates.length === 0) throw new HttpError(400, 'Aucune modification fournie');
 
   params.push(id, req.user.restaurantId);
   const result = await pool.query(
     `UPDATE products SET ${updates.join(', ')}, updated_at = NOW()
      WHERE id = $${params.length - 1} AND restaurant_id = $${params.length}
-     RETURNING id, category_id, name, description, price, available, photo_url, options, variants, position, updated_at`,
+     RETURNING id, category_id, name, description, price, available, photo_url, options, position, updated_at`,
     params
   );
   const updated = result.rows[0];

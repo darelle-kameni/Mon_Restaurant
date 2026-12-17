@@ -304,11 +304,6 @@ export const fr = {
     optionsHint: 'Facultatif — le client pourra les cocher.',
     addOption: '+ Option',
     noOptions: 'Aucune option pour ce plat.',
-    variantsTitle: 'Portions et tailles',
-    variantsHint: 'Chaque portion a son propre prix (quart, demi, entier…).',
-    addVariant: '+ Portion',
-    noVariants: 'Aucune portion définie. Le plat est vendu à son prix de base.',
-    variantPrice: 'Prix',
     optionName: 'Nom',
     extra: 'Supplément',
     remove: 'Retirer',
@@ -500,7 +495,6 @@ export const fr = {
     notInMenu: '« {name} » n’est plus au menu.',
     notAvailable: '« {name} » n’est plus disponible.',
     optionRemoved: 'Une option de « {name} » n’est plus proposée.',
-    variantRemoved: 'Une portion de « {name} » n’est plus proposée.',
   },
 
   publicMenu: {
@@ -630,12 +624,10 @@ export const fr = {
       addOne: 'Ajouter un {name}',
       add: 'Ajouter {name}',
       options: 'Options',
-      from: 'dès',
     },
     productSheet: {
       addToCart: 'Ajouter au panier',
       options: 'Options et suppléments',
-      variants: 'Choisissez votre portion',
       included: 'Inclus',
       notesLabel: 'Remarque pour la cuisine',
       notesHint: 'Allergies, cuisson, sans piment…',
