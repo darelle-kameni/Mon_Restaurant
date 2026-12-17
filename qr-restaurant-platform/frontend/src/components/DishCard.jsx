@@ -14,6 +14,12 @@ export default function DishCard({
   const { t } = useTranslation();
   const available = product.available !== false;
   const hasOptions = (product.options || []).length > 0;
+  const variants = product.variants || [];
+  const hasVariants = variants.length > 0;
+  const needsChoice = hasOptions || hasVariants;
+  const minVariantPrice = hasVariants
+    ? Math.min(...variants.map((variant) => Number(variant.price)))
+    : null;
 
   const open = () => {
     if (available) onOpen?.(product);
@@ -57,7 +63,9 @@ export default function DishCard({
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
           <span className="text-sm font-extrabold text-ink">
-            {formatPrice(product.price, currency)}
+            {hasVariants && minVariantPrice !== null
+              ? `${t('components.dishCard.from')} ${formatPrice(minVariantPrice, currency)}`
+              : formatPrice(product.price, currency)}
           </span>
           {available ? (
             quantity > 0 ? (
@@ -73,7 +81,7 @@ export default function DishCard({
                 <span className="min-w-6 text-center text-sm font-bold text-ink">{quantity}</span>
                 <button
                   type="button"
-                  onClick={() => (hasOptions ? onOpen?.(product) : onAdd?.(product))}
+                  onClick={() => (needsChoice ? onOpen?.(product) : onAdd?.(product))}
                   aria-label={t('components.dishCard.addOne', { name: product.name })}
                   className="flex h-9 w-9 items-center justify-center rounded-full text-lg font-bold text-primary"
                 >
@@ -83,7 +91,7 @@ export default function DishCard({
             ) : (
               <button
                 type="button"
-                onClick={() => (hasOptions ? onOpen?.(product) : onAdd?.(product))}
+                onClick={() => (needsChoice ? onOpen?.(product) : onAdd?.(product))}
                 aria-label={t('components.dishCard.add', { name: product.name })}
                 className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-xl font-bold text-on-primary transition-colors hover:bg-primary-hover"
               >

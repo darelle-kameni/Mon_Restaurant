@@ -304,6 +304,11 @@ export const en = {
     optionsHint: 'Optional — the customer will be able to tick them.',
     addOption: '+ Option',
     noOptions: 'No options for this dish.',
+    variantsTitle: 'Portions and sizes',
+    variantsHint: 'Each portion has its own price (quarter, half, whole…).',
+    addVariant: '+ Portion',
+    noVariants: 'No portion defined. The dish is sold at its base price.',
+    variantPrice: 'Price',
     optionName: 'Name',
     extra: 'Extra',
     remove: 'Remove',
@@ -495,6 +500,7 @@ export const en = {
     notInMenu: '"{name}" is no longer on the menu.',
     notAvailable: '"{name}" is no longer available.',
     optionRemoved: 'An option of "{name}" is no longer offered.',
+    variantRemoved: 'A portion of "{name}" is no longer offered.',
   },
 
   publicMenu: {
@@ -624,10 +630,12 @@ export const en = {
       addOne: 'Add one {name}',
       add: 'Add {name}',
       options: 'Options',
+      from: 'from',
     },
     productSheet: {
       addToCart: 'Add to cart',
       options: 'Options and extras',
+      variants: 'Choose your portion',
       included: 'Included',
       notesLabel: 'Note for the kitchen',
       notesHint: 'Allergies, cooking, no chilli…',

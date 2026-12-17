@@ -19,12 +19,12 @@ const router = express.Router();
 router.use(authenticate, requireRestaurantContext);
 
 router.get('/', authorize('manager', 'cook', 'server', 'cashier'), asyncHandler(listMenu));
-router.post('/categories', authorize('manager'), asyncHandler(createCategory));
-router.patch('/categories/:id', authorize('manager'), asyncHandler(updateCategory));
-router.delete('/categories/:id', authorize('manager'), asyncHandler(deleteCategory));
-router.post('/products', authorize('manager'), asyncHandler(createProduct));
+router.post('/categories', authorize('manager', 'cook'), asyncHandler(createCategory));
+router.patch('/categories/:id', authorize('manager', 'cook'), asyncHandler(updateCategory));
+router.delete('/categories/:id', authorize('manager', 'cook'), asyncHandler(deleteCategory));
+router.post('/products', authorize('manager', 'cook'), asyncHandler(createProduct));
 router.patch('/products/:id/availability', authorize('manager', 'cook'), asyncHandler(setAvailability));
-router.patch('/products/:id', authorize('manager'), asyncHandler(updateProduct));
-router.delete('/products/:id', authorize('manager'), asyncHandler(deleteProduct));
+router.patch('/products/:id', authorize('manager', 'cook'), asyncHandler(updateProduct));
+router.delete('/products/:id', authorize('manager', 'cook'), asyncHandler(deleteProduct));
 
 module.exports = router;

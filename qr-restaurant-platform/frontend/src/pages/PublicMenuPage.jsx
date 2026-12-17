@@ -251,7 +251,7 @@ export default function PublicMenuPage({ token }) {
         product={sheetProduct}
         currency={currency}
         onClose={() => setSheetProduct(null)}
-        onAdd={(product, quantity, options, notes) => addItem(product, quantity, options, notes)}
+        onAdd={(product, quantity, options, notes, variant) => addItem(product, quantity, options, notes, variant)}
       />
 
       <CartBar

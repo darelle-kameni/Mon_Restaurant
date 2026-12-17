@@ -26,7 +26,7 @@ function emptyOption() {
 export default function MenuManager() {
   const { user, restaurant } = useAuth();
   const { t } = useTranslation();
-  const canEdit = user.role === 'manager';
+  const canEdit = ['manager', 'cook'].includes(user.role);
   const canToggle = ['manager', 'cook'].includes(user.role);
   const currency = restaurant?.currency || 'XOF';
 
@@ -48,6 +48,7 @@ export default function MenuManager() {
     photoUrl: '',
     available: true,
     options: [],
+    variants: [],
   });
 
   const load = useCallback(async () => {
@@ -144,6 +145,7 @@ export default function MenuManager() {
       photoUrl: '',
       available: true,
       options: [],
+      variants: [],
     });
     setFormError('');
     setProductModal({ mode: 'create' });
@@ -163,6 +165,12 @@ export default function MenuManager() {
         name: option.name || '',
         price: String(option.price ?? ''),
       })),
+      variants: (product.variants || []).map((variant) => ({
+        key: variant.id || `${Date.now()}-${Math.random()}`,
+        id: variant.id || null,
+        name: variant.name || '',
+        price: String(variant.price ?? ''),
+      })),
     });
     setFormError('');
     setProductModal({ mode: 'edit', product });
@@ -181,6 +189,22 @@ export default function MenuManager() {
     setProductForm((previous) => ({
       ...previous,
       options: previous.options.filter((option) => option.key !== key),
+    }));
+  };
+
+  const updateVariant = (key, field, value) => {
+    setProductForm((previous) => ({
+      ...previous,
+      variants: previous.variants.map((variant) =>
+        variant.key === key ? { ...variant, [field]: value } : variant
+      ),
+    }));
+  };
+
+  const removeVariant = (key) => {
+    setProductForm((previous) => ({
+      ...previous,
+      variants: previous.variants.filter((variant) => variant.key !== key),
     }));
   };
 
@@ -206,6 +230,14 @@ export default function MenuManager() {
           ? { id: option.id, name: option.name.trim(), price: value }
           : { name: option.name.trim(), price: value };
       });
+    const variants = productForm.variants
+      .filter((variant) => variant.name.trim())
+      .map((variant) => {
+        const value = Number(String(variant.price || 0).replace(',', '.')) || 0;
+        return variant.id
+          ? { id: variant.id, name: variant.name.trim(), price: value }
+          : { name: variant.name.trim(), price: value };
+      });
     const payload = {
       name: productForm.name.trim(),
       description: productForm.description.trim(),
@@ -214,6 +246,7 @@ export default function MenuManager() {
       photoUrl: productForm.photoUrl.trim() || null,
       available: productForm.available,
       options,
+      variants,
     };
     setSaving(true);
     setFormError('');
@@ -505,6 +538,66 @@ export default function MenuManager() {
               label="Disponibilité du plat"
               onChange={(value) => setProductForm((prev) => ({ ...prev, available: value }))}
             />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                  {t('menu.variantsTitle')}
+                </p>
+                <p className="text-[11px] text-muted">{t('menu.variantsHint')}</p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setProductForm((prev) => ({ ...prev, variants: [...prev.variants, emptyOption()] }))
+                }
+              >
+                {t('menu.addVariant')}
+              </Button>
+            </div>
+            {productForm.variants.length === 0 ? (
+              <p className="mt-2 rounded-btn border border-dashed border-line px-3 py-4 text-center text-xs text-muted">
+                {t('menu.noVariants')}
+              </p>
+            ) : (
+              <div className="mt-2 space-y-2">
+                {productForm.variants.map((variant) => (
+                  <div key={variant.key} className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <Field label={t('menu.optionName')}>
+                        <Input
+                          value={variant.name}
+                          onChange={(event) => updateVariant(variant.key, 'name', event.target.value)}
+                          placeholder="Ex : Quart de poulet"
+                        />
+                      </Field>
+                    </div>
+                    <div className="w-28">
+                      <Field label={t('menu.variantPrice')}>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={variant.price}
+                          onChange={(event) => updateVariant(variant.key, 'price', event.target.value)}
+                          placeholder="0"
+                        />
+                      </Field>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => removeVariant(variant.key)}
+                      className="mb-1 text-danger"
+                    >
+                      {t('menu.remove')}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>

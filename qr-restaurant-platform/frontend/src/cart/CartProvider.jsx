@@ -27,9 +27,9 @@ function loadState() {
   }
 }
 
-function itemKey(productId, options, notes = '') {
+function itemKey(productId, options, notes = '', variantId = '') {
   const optionIds = (options || []).map((option) => option.id).sort().join(',');
-  return `${productId}|${optionIds}|${notes || ''}`;
+  return `${productId}|${variantId || ''}|${optionIds}|${notes || ''}`;
 }
 
 export function CartProvider({ children }) {
@@ -69,11 +69,12 @@ export function CartProvider({ children }) {
     []
   );
 
-  const addItem = useCallback((product, quantity = 1, options = [], notes = '') => {
+  const addItem = useCallback((product, quantity = 1, options = [], notes = '', variant = null) => {
     setState((prev) => {
+      const basePrice = variant ? Number(variant.price) : Number(product.price);
       const price =
-        Number(product.price) + (options || []).reduce((sum, option) => sum + Number(option.price), 0);
-      const key = itemKey(product.id, options, notes);
+        basePrice + (options || []).reduce((sum, option) => sum + Number(option.price), 0);
+      const key = itemKey(product.id, options, notes, variant?.id);
       const existing = prev.items.find((item) => item.key === key);
       if (existing) {
         return {
@@ -93,11 +94,13 @@ export function CartProvider({ children }) {
             key,
             productId: product.id,
             name: product.name,
-            basePrice: Number(product.price),
+            basePrice,
             price,
             image: product.photoUrl || null,
             quantity: Math.min(MAX_QUANTITY, quantity),
             options: options || [],
+            variantId: variant?.id || null,
+            variantName: variant?.name || null,
             notes: notes || '',
           },
         ],

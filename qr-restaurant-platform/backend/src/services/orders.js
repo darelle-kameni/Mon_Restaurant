@@ -56,6 +56,7 @@ function itemsQuery() {
       'quantity', oi.quantity,
       'unitPrice', oi.unit_price,
       'options', oi.options,
+      'variantName', oi.variant_name,
       'notes', oi.notes,
       'lineTotal', oi.line_total
     ) ORDER BY oi.created_at)
@@ -73,6 +74,7 @@ function normalizeItem(item) {
     quantity: Number(item.quantity),
     unitPrice: Number(item.unitPrice),
     options: Array.isArray(item.options) ? item.options : [],
+    variantName: item.variantName ?? null,
     notes: item.notes,
     lineTotal: Number(item.lineTotal),
   };

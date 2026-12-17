@@ -134,6 +134,18 @@ export default function CheckoutPage() {
         resultIssues.push({ key: item.key, message: t('checkout.notAvailable', { name: product.name }) });
         continue;
       }
+      let basePrice = Number(product.price);
+      if (item.variantId) {
+        const variant = (product.variants || []).find((v) => v.id === item.variantId);
+        if (!variant) {
+          resultIssues.push({
+            key: item.key,
+            message: t('checkout.variantRemoved', { name: product.name }),
+          });
+          continue;
+        }
+        basePrice = Number(variant.price);
+      }
       const selectedOptions = [];
       let optionValid = true;
       for (const chosen of item.options || []) {
@@ -150,7 +162,7 @@ export default function CheckoutPage() {
       }
       if (!optionValid) continue;
       const unitPrice =
-        Number(product.price) +
+        basePrice +
         selectedOptions.reduce((sum, option) => sum + Number(option.price || 0), 0);
       resultLines.push({
         ...item,
@@ -257,6 +269,7 @@ export default function CheckoutPage() {
           productId: line.productId,
           quantity: line.quantity,
           options: line.selectedOptions.map((option) => option.id),
+          variantId: line.variantId || undefined,
           notes: line.notes || undefined,
         })),
       };
@@ -321,6 +334,9 @@ export default function CheckoutPage() {
                           {formatPrice(line.lineTotal, currency)}
                         </p>
                       </div>
+                      {line.variantName && (
+                        <p className="mt-0.5 text-[11px] font-semibold text-primary">{line.variantName}</p>
+                      )}
                       {line.selectedOptions.length > 0 && (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {line.selectedOptions.map((option) => (
