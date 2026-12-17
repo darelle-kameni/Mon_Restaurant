@@ -88,6 +88,18 @@ export const en = {
     error: 'Unable to log in',
     demoAccounts: 'Demo accounts',
     demoHint: 'Local dataset: click to fill the form.',
+    code: 'Code',
+    sendCode: 'Send a code',
+    sendingCode: 'Sending…',
+    codeSent: 'Code sent to {email}',
+    enterCode: 'Enter the 6-digit code you received by email.',
+    verifyCode: 'Log in',
+    verifying: 'Verifying…',
+    invalidCode: 'Invalid or expired code',
+    resendCode: 'Resend code',
+    changeEmail: 'Change email',
+    google: 'Continue with Google',
+    devCodeHint: 'Development mode — code: {code}',
   },
 
   staffHome: {

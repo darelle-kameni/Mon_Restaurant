@@ -88,6 +88,18 @@ export const fr = {
     error: 'Connexion impossible',
     demoAccounts: 'Comptes de démonstration',
     demoHint: 'Jeu de données local : cliquez pour remplir le formulaire.',
+    code: 'Code',
+    sendCode: 'Recevoir un code',
+    sendingCode: 'Envoi…',
+    codeSent: 'Code envoyé à {email}',
+    enterCode: 'Saisissez le code à 6 chiffres reçu par email.',
+    verifyCode: 'Se connecter',
+    verifying: 'Vérification…',
+    invalidCode: 'Code invalide ou expiré',
+    resendCode: 'Renvoyer le code',
+    changeEmail: 'Changer d’email',
+    google: 'Continuer avec Google',
+    devCodeHint: 'Mode développement — code : {code}',
   },
 
   staffHome: {

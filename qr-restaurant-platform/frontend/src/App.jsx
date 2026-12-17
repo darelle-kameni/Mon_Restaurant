@@ -12,6 +12,7 @@ import CashierScreen from './pages/CashierScreen';
 import CashSessionPage from './pages/CashSessionPage';
 import PaymentSettingsPage from './pages/PaymentSettingsPage';
 import DashboardPage from './pages/DashboardPage';
+import GoogleCallbackPage from './pages/GoogleCallbackPage';
 import MenuManager from './pages/MenuManager';
 import TablesManager from './pages/TablesManager';
 import ReportsPage from './pages/ReportsPage';
@@ -43,6 +44,7 @@ export default function App() {
   if (pathname === '/') return <LandingPage />;
   if (pathname === '/scan') return <ScanPage />;
   if (pathname === '/login') return <LoginPage />;
+  if (pathname === '/auth/google') return <GoogleCallbackPage />;
   if (pathname === '/cart') return <CheckoutPage />;
 
   let params = matchPath('/menu/:token', pathname);
